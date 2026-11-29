@@ -502,7 +502,7 @@ const CUSTOM_AGENT_ORDER = [
   "Johas Camello", "Daisy Beronilla", "Gabrielle Abajero"
 ];
 
-// Seasonal Agents Custom Order for Google Sheets Export
+// Seasonal Agents Roster
 const SEASONAL_AGENT_ORDER = [
   "Aires Liboon",
   "Edrilyn Wayne Matinagnos",
@@ -925,14 +925,14 @@ async function copyTableToClipboard() {
 }
 
 // SHARED HELPER FOR GOOGLE SHEETS TAB-DELIMITED EXPORT
-function copyCustomListToSheets(agentOrderList, buttonId, successLabel) {
+function copyCustomListToSheets(agentOrderList, buttonId, successLabel, sortDescending = false) {
   const btn = document.getElementById(buttonId);
   if (!currentSummaryData || currentSummaryData.length === 0) {
     alert("No data to copy! Please process the CSV file first.");
     return;
   }
 
-  const lines = agentOrderList.map(targetName => {
+  const records = agentOrderList.map(targetName => {
     const cleanTarget = targetName.toLowerCase().trim().replace(/\s+/g, ' ');
     let agentRecord = currentSummaryData.find(a => a.name.toLowerCase().trim().replace(/\s+/g, ' ') === cleanTarget);
 
@@ -948,14 +948,20 @@ function copyCustomListToSheets(agentOrderList, buttonId, successLabel) {
       }
     }
 
-    if (agentRecord) {
-      return `${targetName}\t${agentRecord.totalDispute}`;
-    } else {
-      return `${targetName}\t0`;
-    }
+    return {
+      name: targetName,
+      totalDispute: agentRecord ? agentRecord.totalDispute : 0
+    };
   });
 
-  const textToCopy = lines.join('\n');
+  if (sortDescending) {
+    records.sort((a, b) => {
+      if (b.totalDispute !== a.totalDispute) return b.totalDispute - a.totalDispute;
+      return a.name.localeCompare(b.name);
+    });
+  }
+
+  const textToCopy = records.map(r => `${r.name}\t${r.totalDispute}`).join('\n');
 
   navigator.clipboard.writeText(textToCopy).then(() => {
     const originalText = btn.innerHTML;
@@ -967,14 +973,14 @@ function copyCustomListToSheets(agentOrderList, buttonId, successLabel) {
   });
 }
 
-// COPY REGULAR AGENTS TO SHEETS
+// COPY REGULAR AGENTS TO SHEETS (Custom Fixed Order)
 function copyToSheets() {
-  copyCustomListToSheets(CUSTOM_AGENT_ORDER, 'copySheetsBtn', '✅ Copied for Sheets!');
+  copyCustomListToSheets(CUSTOM_AGENT_ORDER, 'copySheetsBtn', '✅ Copied for Sheets!', false);
 }
 
-// COPY SEASONAL AGENTS TO SHEETS
+// COPY SEASONAL AGENTS TO SHEETS (Sorted Highest to Lowest)
 function copySeasonalToSheets() {
-  copyCustomListToSheets(SEASONAL_AGENT_ORDER, 'copySeasonalBtn', '✅ Copied Seasonal!');
+  copyCustomListToSheets(SEASONAL_AGENT_ORDER, 'copySeasonalBtn', '✅ Copied Seasonal!', true);
 }
 </script>
 </body>
