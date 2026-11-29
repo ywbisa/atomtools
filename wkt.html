@@ -26,6 +26,7 @@
       --gs-text: #000000;
       --gs-total-bg: #e0e0e0;
       --accent-blue: #38bdf8;
+      --accent-purple: #c084fc;
     }
 
     * { box-sizing: border-box; }
@@ -209,7 +210,7 @@
 
     .action-bar {
       display: flex;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
       justify-content: flex-start;
       flex-wrap: wrap;
@@ -247,6 +248,13 @@
     }
 
     .btn-sheets:hover { background-color: #0284c7; color: #ffffff; }
+
+    .btn-seasonal {
+      background-color: var(--accent-purple);
+      color: #0f172a;
+    }
+
+    .btn-seasonal:hover { background-color: #9333ea; color: #ffffff; }
 
     #status { 
       margin-bottom: 8px; 
@@ -372,6 +380,7 @@
         <button class="btn-clear" onclick="clearFile()">Reset File</button>
         <button class="btn-copy" id="copyBtn" onclick="copyTableToClipboard()">📋 Copy Image</button>
         <button class="btn-sheets" id="copySheetsBtn" onclick="copyToSheets()">📊 Copy to Sheets</button>
+        <button class="btn-seasonal" id="copySeasonalBtn" onclick="copySeasonalToSheets()">📊 Copy Seasonal to Sheets</button>
       </div>
     </div>
 
@@ -389,7 +398,7 @@
 // Non-agent / excluded accounts
 const EXCLUDED_AGENTS = ['justine parilla', 'ivy algoso', 'elvie estellore'];
 
-// Agent LOB Mapping (supports both Zendesk short names and full middle-name formats)
+// Agent LOB Mapping
 const AGENT_LOB_MAP = {
   // 1PD/3PD
   "miguel angelo geolina": "1PD/3PD",
@@ -469,7 +478,6 @@ function getAgentLOB(name) {
   if (AGENT_LOB_MAP[cleanName]) {
     return AGENT_LOB_MAP[cleanName];
   }
-  // Fallback match using First + Last word
   const parts = cleanName.split(' ');
   if (parts.length >= 2) {
     const firstLast = `${parts[0]} ${parts[parts.length - 1]}`;
@@ -482,6 +490,7 @@ function getAgentLOB(name) {
 
 let currentSummaryData = [];
 
+// Regular Agents Custom Order for Google Sheets Export
 const CUSTOM_AGENT_ORDER = [
   "Maria Sale", "Jenschelle Eslais", "Lloyd Propia", "Honey Claire Tanutan",
   "Genevev Bantilan", "Jeniel Ople", "Miguel Angelo Geolina", "Daniela Jane Sulelom",
@@ -491,6 +500,54 @@ const CUSTOM_AGENT_ORDER = [
   "Shaira Castillo", "Christian Antatico", "Harold Makiling", "Kiffe Belenson",
   "Ausie Delima", "Janevic Alolor", "Jeussane Demoral", "Jasmine Ceballos",
   "Johas Camello", "Daisy Beronilla", "Gabrielle Abajero"
+];
+
+// Seasonal Agents Custom Order for Google Sheets Export
+const SEASONAL_AGENT_ORDER = [
+  "Aires Liboon",
+  "Edrilyn Wayne Matinagnos",
+  "Lovelyn Mae Bejel",
+  "Farida Faye Briones",
+  "Bernadeth Bajenting",
+  "Millena Rayjen Castillo",
+  "Joel Ceasar Castillon",
+  "Kevin John Geromo",
+  "Marione James Cabactulan",
+  "Kent Clarish Aubrey Labustro",
+  "Jhanelle Claire Dellomes",
+  "Resalie Nazareno",
+  "Mariah Amor Ecobiza",
+  "Clifford Jay Caliso",
+  "Alunna Bompat",
+  "Angeline Samarista",
+  "Kurt John Verallo",
+  "Kenneth Anmar Plaza",
+  "Eva Marie Barsobia",
+  "Marbie Selario",
+  "Rhezijoy Sustino",
+  "Joshua Estellore",
+  "Kxye Althea Cumaling",
+  "Christian Rey Pascual",
+  "Joshua Magno",
+  "Ashley Dondoy",
+  "Hazel Lusat",
+  "Jeanine Marie Regala",
+  "Cirilo John Baterna",
+  "Bridget Sophia Sampan",
+  "Charmaine Marie Alonzo",
+  "Alexan Nicole Quinanola",
+  "Vincent Montellano",
+  "Julie Ann Udang",
+  "Larraine Manalo",
+  "Rose Mariano",
+  "Michaela Mae Tiorosio",
+  "Jayson Remoroza",
+  "Jeverson Patambag",
+  "Darah Faye Gelicana",
+  "Karen Lee Montuerto",
+  "Rhean Nino Avila",
+  "Alex Joshua Schneider",
+  "Wendylyn Balinon"
 ];
 
 // Fast RFC 4180 Compliant CSV Parser
@@ -867,23 +924,34 @@ async function copyTableToClipboard() {
   }
 }
 
-// COPY TO SHEETS FUNCTION (Targets Custom Order + Agent Name + Total Order Disputed)
-function copyToSheets() {
-  const btn = document.getElementById('copySheetsBtn');
+// SHARED HELPER FOR GOOGLE SHEETS TAB-DELIMITED EXPORT
+function copyCustomListToSheets(agentOrderList, buttonId, successLabel) {
+  const btn = document.getElementById(buttonId);
   if (!currentSummaryData || currentSummaryData.length === 0) {
     alert("No data to copy! Please process the CSV file first.");
     return;
   }
 
-  let lines = [];
-  
-  CUSTOM_AGENT_ORDER.forEach(targetName => {
-    let agentRecord = currentSummaryData.find(a => a.name.toLowerCase().trim() === targetName.toLowerCase().trim());
-    
+  const lines = agentOrderList.map(targetName => {
+    const cleanTarget = targetName.toLowerCase().trim().replace(/\s+/g, ' ');
+    let agentRecord = currentSummaryData.find(a => a.name.toLowerCase().trim().replace(/\s+/g, ' ') === cleanTarget);
+
+    // Fallback: match by first + last name if middle names differ
+    if (!agentRecord) {
+      const targetParts = cleanTarget.split(' ');
+      if (targetParts.length >= 2) {
+        const targetFirstLast = `${targetParts[0]} ${targetParts[targetParts.length - 1]}`;
+        agentRecord = currentSummaryData.find(a => {
+          const parts = a.name.toLowerCase().trim().replace(/\s+/g, ' ').split(' ');
+          return parts.length >= 2 && `${parts[0]} ${parts[parts.length - 1]}` === targetFirstLast;
+        });
+      }
+    }
+
     if (agentRecord) {
-      lines.push(`${agentRecord.name}\t${agentRecord.totalDispute}`);
+      return `${targetName}\t${agentRecord.totalDispute}`;
     } else {
-      lines.push(`${targetName}\t0`);
+      return `${targetName}\t0`;
     }
   });
 
@@ -891,12 +959,22 @@ function copyToSheets() {
 
   navigator.clipboard.writeText(textToCopy).then(() => {
     const originalText = btn.innerHTML;
-    btn.innerHTML = "✅ Copied for Sheets!";
+    btn.innerHTML = successLabel;
     setTimeout(() => { btn.innerHTML = originalText; }, 2500);
   }).catch(err => {
     console.error("Failed to copy text: ", err);
     alert("Failed to copy to clipboard.");
   });
+}
+
+// COPY REGULAR AGENTS TO SHEETS
+function copyToSheets() {
+  copyCustomListToSheets(CUSTOM_AGENT_ORDER, 'copySheetsBtn', '✅ Copied for Sheets!');
+}
+
+// COPY SEASONAL AGENTS TO SHEETS
+function copySeasonalToSheets() {
+  copyCustomListToSheets(SEASONAL_AGENT_ORDER, 'copySeasonalBtn', '✅ Copied Seasonal!');
 }
 </script>
 </body>
