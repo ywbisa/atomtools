@@ -17,7 +17,8 @@
       --text-muted: #94a3b8;
       
       /* Google Sheets Palette */
-      --gs-header-bg: #4a6585;      /* Steel blue header */
+      --gs-header-3pd-bg: #4a6585;  /* Steel blue for 3PD section */
+      --gs-header-live-bg: #3b5573; /* Slightly deeper slate for LIVE section */
       --gs-header-text: #ffffff;    /* Pure white header text */
       --gs-row-odd: #ffffff;        /* White row */
       --gs-row-even: #f3f3f3;       /* Light gray row */
@@ -194,24 +195,27 @@
       background-color: transparent;
     }
 
-    /* COLUMN WIDTH LOCKS (9 Columns totaling 100%) */
-    .col-assignee { width: 22%; }
-    .col-lob      { width: 10%; }
-    .col-succ     { width: 9%; }
-    .col-den      { width: 9%; }
-    .col-ref      { width: 10%; }
-    .col-cool     { width: 7%; }
-    .col-exp      { width: 7%; }
-    .col-total    { width: 13%; }
-    .col-win      { width: 13%; }
+    /* COLUMN WIDTH LOCKS (12 Columns totaling 100%) */
+    .col-assignee  { width: 16%; }
+    .col-3pd-succ  { width: 7.5%; }
+    .col-3pd-den   { width: 7.5%; }
+    .col-3pd-ref   { width: 8.5%; }
+    .col-3pd-exp   { width: 7%; }
+    .col-3pd-disp  { width: 8%; }
+    .col-3pd-win   { width: 8%; }
+    .col-live-succ { width: 7.5%; }
+    .col-live-den  { width: 7.5%; }
+    .col-live-ref  { width: 8.5%; }
+    .col-live-disp { width: 7%; }
+    .col-live-win  { width: 7%; }
 
     /* TABLE CELLS */
     th, td { 
       border-right: 1px solid var(--gs-border);
       border-bottom: 1px solid var(--gs-border);
-      padding: 13px 10px; 
+      padding: 12px 6px; 
       text-align: center; 
-      font-size: 21px;
+      font-size: 19px;
       line-height: 1.25;
       font-variant-numeric: tabular-nums;
       overflow: hidden;
@@ -226,20 +230,33 @@
 
     /* WHITE TEXT HEADERS ON STEEL BLUE */
     th { 
-      background-color: var(--gs-header-bg); 
+      background-color: var(--gs-header-3pd-bg); 
       color: var(--gs-header-text); 
-      padding: 14px 8px; 
+      padding: 12px 6px; 
       font-weight: 800;
-      font-size: 17px;
-      letter-spacing: 0.8px;
+      font-size: 14px;
+      line-height: 1.2;
+      letter-spacing: 0.4px;
       text-transform: uppercase;
       border-right: 1px solid #5d799b;
       border-bottom: none;
+      white-space: normal; /* Allows 2-line headers like '3PD Already Refunded' to fit cleanly */
+      vertical-align: middle;
+    }
+
+    th.live-header {
+      background-color: var(--gs-header-live-bg);
     }
 
     th.assignee-header {
       text-align: left;
-      padding-left: 20px;
+      padding-left: 16px;
+      font-size: 16px;
+    }
+
+    /* Clear vertical divider separating 3PD metrics and LIVE metrics */
+    .group-divider {
+      border-left: 2px solid #94a3b8 !important;
     }
 
     /* ALTERNATING WHITE & GRAY ROWS */
@@ -255,13 +272,7 @@
       text-align: left; 
       font-weight: 700; 
       color: #000000;
-      padding-left: 20px;
-    }
-
-    .lob-cell {
-      font-weight: 700;
-      color: #000000;
-      text-align: center;
+      padding-left: 16px;
     }
 
     .metric-num {
@@ -286,13 +297,13 @@
       color: #000000;
       border-top: 2px solid #000000;
       border-bottom: none;
-      padding: 14px 10px;
-      font-size: 22px;
+      padding: 13px 6px;
+      font-size: 20px;
     }
 
     tfoot tr td.text-left {
       color: #000000;
-      font-size: 22px;
+      font-size: 20px;
     }
 
     .fade-switch {
@@ -372,87 +383,9 @@ let cachedTotals = null;
 let rotationTimer = null;
 
 // ==========================================
-// AGENT LOB DIRECTORY (1PD/3PD, 3PD, Live Remake)
-// ==========================================
-const LOB_DIRECTORY = {
-  // 1PD/3PD AGENTS
-  "miguelangelogeolina": "1PD/3PD", "miguelgeolina": "1PD/3PD",
-  "lloydpropia": "1PD/3PD",
-
-  // 3PD AGENTS
-  "jenschelleeslais": "3PD",
-  "aljelleedamalerio": "3PD", "aljeldamalerio": "3PD",
-  "irenedonizazyramaesimbajon": "3PD", "irenesimbajon": "3PD",
-  "kiffedominicbelenson": "3PD", "kiffebelenson": "3PD",
-  "jeussanejoydemoral": "3PD", "jeussanedemoral": "3PD",
-  "gabriellelouiseabajero": "3PD", "gabrielleabajero": "3PD",
-  "jenielpearlople": "3PD", "jenielople": "3PD",
-  "mariajaninecamlahsale": "3PD", "mariasale": "3PD",
-  "danielajanesulelom": "3PD",
-  "jasmineceballos": "3PD",
-  "daisyberonilla": "3PD",
-  "johasmaxuelcamello": "3PD", "johascamello": "3PD",
-  "shairacastillo": "3PD",
-  "genevevbantilan": "3PD",
-  "russeljannguho": "3PD",
-  "renzelkennbuenos": "3PD",
-  "haroldmakiling": "3PD",
-  "laurencejamesquistadio": "3PD",
-  "christianralphantatico": "3PD", "christianantatico": "3PD",
-  "johnkennethturugan": "3PD",
-  "ausiedelima": "3PD",
-  "janevicalolor": "3PD",
-  "marymaymusa": "3PD",
-  "ericagoloran": "3PD",
-  "hannahmautad": "3PD",
-  "jamaicarosales": "3PD",
-  "rheamaebuscano": "3PD",
-  "shemuzzieljustiniani": "3PD", "shemjustiniani": "3PD",
-  "honeyclairetanutan": "3PD",
-
-  // LIVE REMAKE AGENTS
-  "saimorpanganiban": "Live Remake",
-  "melvindejesus": "Live Remake",
-  "chairamaewata": "Live Remake", "chairawata": "Live Remake",
-  "donnacristobal": "Live Remake",
-  "sitihariyadiquituar": "Live Remake", "sitiquituar": "Live Remake",
-  "eronjoshuacasuyac": "Live Remake", "eroncasuyac": "Live Remake",
-  "hazelelaineversuela": "Live Remake", "hazelversuela": "Live Remake",
-  "jovirdomingo": "Live Remake",
-  "kateashleymaglasang": "Live Remake", "katemaglasang": "Live Remake",
-  "markpetersenycong": "Live Remake", "markycong": "Live Remake",
-  "jevelynjamero": "Live Remake",
-  "jenamiesagetarios": "Live Remake"
-};
-
-function getAgentLOB(name) {
-  if (!name) return "-";
-  const clean = name.toLowerCase().replace(/[^a-z0-9]/g, '');
-  if (LOB_DIRECTORY[clean]) return LOB_DIRECTORY[clean];
-
-  // Fallback: Check first and last name combination
-  const parts = name.trim().split(/\s+/);
-  if (parts.length >= 2) {
-    const fl = (parts[0] + parts[parts.length - 1]).toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (LOB_DIRECTORY[fl]) return LOB_DIRECTORY[fl];
-
-    const first = parts[0].toLowerCase().replace(/[^a-z0-9]/g, '');
-    const last = parts[parts.length - 1].toLowerCase().replace(/[^a-z0-9]/g, '');
-    for (const key in LOB_DIRECTORY) {
-      if (key.includes(first) && key.includes(last)) {
-        return LOB_DIRECTORY[key];
-      }
-    }
-  }
-
-  return "-";
-}
-
-// ==========================================
 // DUAL-CHANNEL AUTO-UPDATE ENGINE
 // ==========================================
 
-// Channel 1: High-Speed Local Storage Watcher (Auto-updates in <1s on same computer without refresh)
 function checkLocalCache() {
   try {
     const localCached = localStorage.getItem('atom_tracker_live_data');
@@ -462,7 +395,6 @@ function checkLocalCache() {
   } catch(e) {}
 }
 
-// Channel 2: Cloud Relay Poller (Auto-updates TV wallboard over Wi-Fi without refresh)
 const CLOUD_SERVERS = [
   `https://ntfy.sh/${SYNC_TOPIC}/json?poll=1&since=24h`,
   `https://push.ox2.fr/${SYNC_TOPIC}/json?poll=1&since=24h`
@@ -529,13 +461,12 @@ function processResponse(rawText) {
 }
 
 function renderReport(payload) {
-  if (!payload) return;
+  if (!payload || payload.ping) return;
 
   if (typeof payload === 'string') {
     try { payload = JSON.parse(payload); } catch(e) {}
   }
 
-  // Detect if new broadcast has arrived
   const currentChecksum = JSON.stringify(payload);
   const tableExists = document.getElementById('summaryTable') !== null;
   if (tableExists && currentChecksum === lastChecksum) return; 
@@ -551,26 +482,41 @@ function renderReport(payload) {
     meta.textContent = payload.updatedAt ? `Last Broadcast: ${payload.updatedAt}` : 'Live Report Active';
   }
 
-  // Universal Unpacking
+  // Unpack 12-column format (or fallback gracefully)
   let rows = [];
-  if (Array.isArray(payload)) {
-    rows = payload;
-  } else if (Array.isArray(payload.rows)) {
+  if (Array.isArray(payload.rows)) {
     rows = payload.rows;
-  } else if (Array.isArray(payload.data)) {
-    rows = payload.data;
   } else if (Array.isArray(payload.r)) {
-    rows = payload.r.map(row => ({
-      name: row[0],
-      successful: row[1],
-      denied: row[2],
-      refunded: row[3],
-      coolOff: row[4],
-      escalated: row[5],
-      expired: row[6],
-      totalDispute: row[7],
-      winRate: row[8]
-    }));
+    rows = payload.r.map(row => {
+      // New 12-column split format (v2 or array length >= 12)
+      if (row.length >= 12 || payload.v === 2) {
+        return {
+          name: row[0],
+          s3: Number(row[1]) || 0,
+          d3: Number(row[2]) || 0,
+          r3: Number(row[3]) || 0,
+          e3: Number(row[4]) || 0,
+          disp3: Number(row[5]) || 0,
+          win3: parseFloat(row[6]) || 0,
+          sl: Number(row[7]) || 0,
+          dl: Number(row[8]) || 0,
+          rl: Number(row[9]) || 0,
+          displ: Number(row[10]) || 0,
+          winl: parseFloat(row[11]) || 0
+        };
+      }
+      // Legacy fallback format
+      return {
+        name: row[0],
+        s3: Number(row[1]) || 0,
+        d3: Number(row[2]) || 0,
+        r3: Number(row[3]) || 0,
+        e3: Number(row[6]) || 0,
+        disp3: Number(row[7]) || 0,
+        win3: parseFloat(row[8]) || 0,
+        sl: 0, dl: 0, rl: 0, displ: 0, winl: 0
+      };
+    });
   }
 
   renderTable(rows);
@@ -587,30 +533,41 @@ function renderTable(data) {
     return;
   }
 
-  let totals = { succ: 0, den: 0, ref: 0, cool: 0, esc: 0, exp: 0, total: 0 };
+  let totals = {
+    s3: 0, d3: 0, r3: 0, e3: 0, disp3: 0,
+    sl: 0, dl: 0, rl: 0, displ: 0
+  };
+
   data.forEach(row => {
     if (!row) return;
-    const s = Number(row.successful) || 0;
-    const d = Number(row.denied) || 0;
-    const r = Number(row.refunded) || 0;
-    const c = Number(row.coolOff) || 0;
-    const e = Number(row.escalated) || 0;
-    const x = Number(row.expired) || 0;
-    const t = (row.totalDispute !== undefined && !isNaN(Number(row.totalDispute))) 
-              ? Number(row.totalDispute) 
-              : (s + d + r + c + e);
+    const s3 = Number(row.s3) || 0;
+    const d3 = Number(row.d3) || 0;
+    const r3 = Number(row.r3) || 0;
+    const e3 = Number(row.e3) || 0;
+    const disp3 = (row.disp3 !== undefined && !isNaN(Number(row.disp3))) ? Number(row.disp3) : (s3 + d3 + r3);
 
-    totals.succ += s;
-    totals.den += d;
-    totals.ref += r;
-    totals.cool += c;
-    totals.esc += e;
-    totals.exp += x;
-    totals.total += t;
+    const sl = Number(row.sl) || 0;
+    const dl = Number(row.dl) || 0;
+    const rl = Number(row.rl) || 0;
+    const displ = (row.displ !== undefined && !isNaN(Number(row.displ))) ? Number(row.displ) : (sl + dl + rl);
+
+    totals.s3 += s3;
+    totals.d3 += d3;
+    totals.r3 += r3;
+    totals.e3 += e3;
+    totals.disp3 += disp3;
+
+    totals.sl += sl;
+    totals.dl += dl;
+    totals.rl += rl;
+    totals.displ += displ;
   });
 
-  const overallWinRateDenom = totals.succ + totals.den + totals.cool;
-  totals.overallWinRate = overallWinRateDenom > 0 ? (totals.succ / overallWinRateDenom * 100).toFixed(2) : "0.00";
+  const totWin3Denom = totals.s3 + totals.d3;
+  totals.overallWin3 = totWin3Denom > 0 ? (totals.s3 / totWin3Denom * 100).toFixed(2) : "0.00";
+
+  const totWinlDenom = totals.sl + totals.dl;
+  totals.overallWinl = totWinlDenom > 0 ? (totals.sl / totWinlDenom * 100).toFixed(2) : "0.00";
 
   cachedRows = data;
   cachedTotals = totals;
@@ -629,31 +586,36 @@ function buildTableShell() {
   const outputDiv = document.getElementById('output');
   if (!outputDiv || !cachedRows || cachedRows.length === 0) return;
 
-  // LOB placed to the left of Successful, Escalated removed
   outputDiv.innerHTML = `
     <table id="summaryTable">
       <colgroup>
         <col class="col-assignee">
-        <col class="col-lob">
-        <col class="col-succ">
-        <col class="col-den">
-        <col class="col-ref">
-        <col class="col-cool">
-        <col class="col-exp">
-        <col class="col-total">
-        <col class="col-win">
+        <col class="col-3pd-succ">
+        <col class="col-3pd-den">
+        <col class="col-3pd-ref">
+        <col class="col-3pd-exp">
+        <col class="col-3pd-disp">
+        <col class="col-3pd-win">
+        <col class="col-live-succ">
+        <col class="col-live-den">
+        <col class="col-live-ref">
+        <col class="col-live-disp">
+        <col class="col-live-win">
       </colgroup>
       <thead>
         <tr>
           <th class="assignee-header">Assignee</th>
-          <th>LOB</th>
-          <th>Successful</th>
-          <th>Denied</th>
-          <th>Already Refunded</th>
-          <th>Cool Off</th>
-          <th>Expired</th>
-          <th>Total Disputed</th>
-          <th>Winrate</th>
+          <th>3PD Success</th>
+          <th>3PD Denied</th>
+          <th>3PD Already Refunded</th>
+          <th>3PD Expired</th>
+          <th>3PD Disputed</th>
+          <th>3PD Winrate</th>
+          <th class="live-header group-divider">LIVE Success</th>
+          <th class="live-header">Live Denied</th>
+          <th class="live-header">Live Already Refunded</th>
+          <th class="live-header">Live Disputed</th>
+          <th class="live-header">Live Winrate</th>
         </tr>
       </thead>
       <tbody id="pagedTbody">
@@ -661,14 +623,18 @@ function buildTableShell() {
       </tbody>
       <tfoot>
         <tr class="summary-row">
-          <td class="text-left" colspan="2">Grand Total</td>
-          <td class="metric-num">${cachedTotals.succ}</td>
-          <td class="metric-num">${cachedTotals.den}</td>
-          <td class="metric-num">${cachedTotals.ref}</td>
-          <td class="metric-num">${cachedTotals.cool}</td>
-          <td class="metric-num">${cachedTotals.exp}</td>
-          <td class="total-disputed-cell">${cachedTotals.total}</td>
-          <td class="winrate-cell">${cachedTotals.overallWinRate}%</td>
+          <td class="text-left">Grand Total</td>
+          <td class="metric-num">${cachedTotals.s3}</td>
+          <td class="metric-num">${cachedTotals.d3}</td>
+          <td class="metric-num">${cachedTotals.r3}</td>
+          <td class="metric-num">${cachedTotals.e3}</td>
+          <td class="total-disputed-cell">${cachedTotals.disp3}</td>
+          <td class="winrate-cell">${cachedTotals.overallWin3}%</td>
+          <td class="metric-num group-divider">${cachedTotals.sl}</td>
+          <td class="metric-num">${cachedTotals.dl}</td>
+          <td class="metric-num">${cachedTotals.rl}</td>
+          <td class="total-disputed-cell">${cachedTotals.displ}</td>
+          <td class="winrate-cell">${cachedTotals.overallWinl}%</td>
         </tr>
       </tfoot>
     </table>
@@ -692,29 +658,33 @@ function renderCurrentPage() {
   let rowsHtml = '';
   pageSlice.forEach(row => {
     if (!row) return;
-    const s = Number(row.successful) || 0;
-    const d = Number(row.denied) || 0;
-    const r = Number(row.refunded) || 0;
-    const c = Number(row.coolOff) || 0;
-    const x = Number(row.expired) || 0;
-    const e = Number(row.escalated) || 0;
-    const t = (row.totalDispute !== undefined && !isNaN(Number(row.totalDispute))) 
-              ? Number(row.totalDispute) 
-              : (s + d + r + c + e);
-    const w = typeof row.winRate === 'number' ? row.winRate.toFixed(2) : parseFloat(row.winRate || 0).toFixed(2);
-    const agentLob = getAgentLOB(row.name);
+    const s3 = Number(row.s3) || 0;
+    const d3 = Number(row.d3) || 0;
+    const r3 = Number(row.r3) || 0;
+    const e3 = Number(row.e3) || 0;
+    const disp3 = (row.disp3 !== undefined && !isNaN(Number(row.disp3))) ? Number(row.disp3) : (s3 + d3 + r3);
+    const win3 = typeof row.win3 === 'number' ? row.win3.toFixed(2) : parseFloat(row.win3 || 0).toFixed(2);
+
+    const sl = Number(row.sl) || 0;
+    const dl = Number(row.dl) || 0;
+    const rl = Number(row.rl) || 0;
+    const displ = (row.displ !== undefined && !isNaN(Number(row.displ))) ? Number(row.displ) : (sl + dl + rl);
+    const winl = typeof row.winl === 'number' ? row.winl.toFixed(2) : parseFloat(row.winl || 0).toFixed(2);
 
     rowsHtml += `
       <tr class="fade-switch">
         <td class="text-left">${row.name || ''}</td>
-        <td class="lob-cell">${agentLob}</td>
-        <td class="metric-num">${s}</td>
-        <td class="metric-num">${d}</td>
-        <td class="metric-num">${r}</td>
-        <td class="metric-num">${c}</td>
-        <td class="metric-num">${x}</td>
-        <td class="total-disputed-cell">${t}</td>
-        <td class="winrate-cell">${w}%</td>
+        <td class="metric-num">${s3}</td>
+        <td class="metric-num">${d3}</td>
+        <td class="metric-num">${r3}</td>
+        <td class="metric-num">${e3}</td>
+        <td class="total-disputed-cell">${disp3}</td>
+        <td class="winrate-cell">${win3}%</td>
+        <td class="metric-num group-divider">${sl}</td>
+        <td class="metric-num">${dl}</td>
+        <td class="metric-num">${rl}</td>
+        <td class="total-disputed-cell">${displ}</td>
+        <td class="winrate-cell">${winl}%</td>
       </tr>
     `;
   });
