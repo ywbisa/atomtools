@@ -544,57 +544,7 @@ const AGENT_TIMES = {
     "Mark Ycong": "2AM - 11AM",
     "Jenamie Sagetarios": "2AM - 11AM",
     "Melvin De Jesus": "2AM - 11AM",
-    "Eron Casuyac": "2AM - 11AM",
-
-    // Seasonal Agents - 10:00 PM
-    "Aires Liboon": "10:00 PM",
-    "Edrilyn Wayne Matinagnos": "10:00 PM",
-    "Lovelyn Mae Bejel": "10:00 PM",
-    "Farida Faye Briones": "10:00 PM",
-    "Bernadeth Bajenting": "10:00 PM",
-    "Millena Rayjen Castillo": "10:00 PM",
-    "Joel Ceasar Castillon": "10:00 PM",
-    "Kevin John Geromo": "10:00 PM",
-    "Marione James Cabactulan": "10:00 PM",
-    "Kent Clarish Aubrey Labustro": "10:00 PM",
-    "Jhanelle Claire Dellomes": "10:00 PM",
-    "Resalie Nazareno": "10:00 PM",
-    "Mariah Amor Ecobiza": "10:00 PM",
-    "Clifford Jay Caliso": "10:00 PM",
-    "Alunna Bompat": "10:00 PM",
-
-    // Seasonal Agents - 12:00 AM
-    "Angeline Samarista": "12:00 AM",
-    "Kurt John Verallo": "12:00 AM",
-    "Kenneth Anmar Plaza": "12:00 AM",
-    "Eva Marie Barsobia": "12:00 AM",
-    "Marbie Selario": "12:00 AM",
-    "Rhezijoy Sustino": "12:00 AM",
-    "Joshua Estellore": "12:00 AM",
-    "Kxye Althea Cumaling": "12:00 AM",
-    "Christian Rey Pascual": "12:00 AM",
-    "Joshua Magno": "12:00 AM",
-    "Ashley Dondoy": "12:00 AM",
-    "Hazel Lusat": "12:00 AM",
-    "Jeanine Marie Regala": "12:00 AM",
-    "Cirilo John Baterna": "12:00 AM",
-    "Bridget Sophia Sampan": "12:00 AM",
-    "Charmaine Marie Alonzo": "12:00 AM",
-
-    // Seasonal Agents - 5:00 AM
-    "Alexan Nicole Quinanola": "5:00 AM",
-    "Vincent Montellano": "5:00 AM",
-    "Julie Ann Udang": "5:00 AM",
-    "Larraine Manalo": "5:00 AM",
-    "Rose Mariano": "5:00 AM",
-    "Michaela Mae Tiorosio": "5:00 AM",
-    "Jayson Remoroza": "5:00 AM",
-    "Jeverson Patambag": "5:00 AM",
-    "Darah Faye Gelicana": "5:00 AM",
-    "Karen Lee Montuerto": "5:00 AM",
-    "Rhean Nino Avila": "5:00 AM",
-    "Alex Joshua Schneider": "5:00 AM",
-    "Wendylyn Balinon": "5:00 AM"
+    "Eron Casuyac": "2AM - 11AM"
 };
 
 // Master Chronological Order (6PM -> 8PM -> 10PM -> 12AM -> 2AM)
@@ -653,62 +603,8 @@ const MASTER_SHIFT_ORDER = [
     "Eron Casuyac"
 ];
 
-// Seasonal Agents Grouping (Organized chronologically: 10:00 PM -> 12:00 AM -> 5:00 AM)
-const SEASONAL_AGENTS = [
-    // 10:00 PM
-    "Aires Liboon",
-    "Edrilyn Wayne Matinagnos",
-    "Lovelyn Mae Bejel",
-    "Farida Faye Briones",
-    "Bernadeth Bajenting",
-    "Millena Rayjen Castillo",
-    "Joel Ceasar Castillon",
-    "Kevin John Geromo",
-    "Marione James Cabactulan",
-    "Kent Clarish Aubrey Labustro",
-    "Jhanelle Claire Dellomes",
-    "Resalie Nazareno",
-    "Mariah Amor Ecobiza",
-    "Clifford Jay Caliso",
-    "Alunna Bompat",
-
-    // 12:00 AM
-    "Angeline Samarista",
-    "Kurt John Verallo",
-    "Kenneth Anmar Plaza",
-    "Eva Marie Barsobia",
-    "Marbie Selario",
-    "Rhezijoy Sustino",
-    "Joshua Estellore",
-    "Kxye Althea Cumaling",
-    "Christian Rey Pascual",
-    "Joshua Magno",
-    "Ashley Dondoy",
-    "Hazel Lusat",
-    "Jeanine Marie Regala",
-    "Cirilo John Baterna",
-    "Bridget Sophia Sampan",
-    "Charmaine Marie Alonzo",
-
-    // 5:00 AM
-    "Alexan Nicole Quinanola",
-    "Vincent Montellano",
-    "Julie Ann Udang",
-    "Larraine Manalo",
-    "Rose Mariano",
-    "Michaela Mae Tiorosio",
-    "Jayson Remoroza",
-    "Jeverson Patambag",
-    "Darah Faye Gelicana",
-    "Karen Lee Montuerto",
-    "Rhean Nino Avila",
-    "Alex Joshua Schneider",
-    "Wendylyn Balinon"
-];
-
 const ROSTER = [
     ...MASTER_SHIFT_ORDER,
-    ...SEASONAL_AGENTS,
     "Justine Parilla",
     "Ivy Algoso",
     "Elvie Estellore"
@@ -775,9 +671,9 @@ const SUN_MON_AGENTS = [
     "Rheamae Buscano"
 ];
 
-// Master CSR 1 Default Order (6PM -> 8PM -> 10PM, Excluding Live Agents, Seasonal Agents, and Secondary Agents)
+// Master CSR 1 Default Order (6PM -> 8PM -> 10PM, Excluding Live Agents and Secondary Agents)
 const ALL_CSR1_ORDER = MASTER_SHIFT_ORDER.filter(
-    agent => !LIVE_AGENTS.includes(agent) && !SEASONAL_AGENTS.includes(agent) && !SECONDARY_AGENTS.includes(agent)
+    agent => !LIVE_AGENTS.includes(agent) && !SECONDARY_AGENTS.includes(agent)
 );
 
 const EXCLUDED = []; 
@@ -1143,20 +1039,15 @@ function getSortedPrimaryAgents(data, filterType) {
 
     if (filterType === 'liveagents') {
         primaryData = primaryData.filter(r => LIVE_AGENTS.includes(r.agent));
-    } else if (filterType === 'seasonalagents') {
-        primaryData = primaryData.filter(r => SEASONAL_AGENTS.includes(r.agent));
-        return primaryData.sort((a, b) => {
-            return SEASONAL_AGENTS.indexOf(a.agent) - SEASONAL_AGENTS.indexOf(b.agent);
-        });
     } else if (filterType === 'otheragents') {
-        primaryData = primaryData.filter(r => !LIVE_AGENTS.includes(r.agent) && !SEASONAL_AGENTS.includes(r.agent));
+        primaryData = primaryData.filter(r => !LIVE_AGENTS.includes(r.agent));
     } else if (filterType === 'frisat') {
         primaryData = primaryData.filter(r => FRI_SAT_AGENTS.includes(r.agent) && !LIVE_AGENTS.includes(r.agent));
     } else if (filterType === 'sunmon') {
         primaryData = primaryData.filter(r => SUN_MON_AGENTS.includes(r.agent) && !LIVE_AGENTS.includes(r.agent));
     } else {
-        // 'all' filter: Exclude LIVE_AGENTS and SEASONAL_AGENTS from All CSR 1
-        primaryData = primaryData.filter(r => !LIVE_AGENTS.includes(r.agent) && !SEASONAL_AGENTS.includes(r.agent));
+        // 'all' filter: Exclude LIVE_AGENTS from All CSR 1
+        primaryData = primaryData.filter(r => !LIVE_AGENTS.includes(r.agent));
     }
 
     // Organize chronologically by shift time (6PM -> 8PM -> 10PM -> 12AM -> 2AM)
@@ -1421,7 +1312,6 @@ function renderViews(data) {
     let html = '<div class="filter-container">' +
         '<button class="btn-filter ' + (currentScheduleFilter === 'all' ? 'active' : '') + '" onclick="setScheduleFilter(\'all\')">All CSR 1</button>' +
         '<button class="btn-filter ' + (currentScheduleFilter === 'liveagents' ? 'active' : '') + '" onclick="setScheduleFilter(\'liveagents\')">Live Agents</button>' +
-        '<button class="btn-filter ' + (currentScheduleFilter === 'seasonalagents' ? 'active' : '') + '" onclick="setScheduleFilter(\'seasonalagents\')">Seasonal Agents</button>' +
         '<button class="btn-filter ' + (currentScheduleFilter === 'otheragents' ? 'active' : '') + '" onclick="setScheduleFilter(\'otheragents\')">Other Agents</button>' +
         '<button class="btn-filter ' + (currentScheduleFilter === 'frisat' ? 'active' : '') + '" onclick="setScheduleFilter(\'frisat\')">Fri - Sat Agents</button>' +
         '<button class="btn-filter ' + (currentScheduleFilter === 'sunmon' ? 'active' : '') + '" onclick="setScheduleFilter(\'sunmon\')">Sun - Mon Agents</button>' +
@@ -1453,7 +1343,6 @@ function renderViews(data) {
 
     let groupTitle = "CSR 1 Agents";
     if (currentScheduleFilter === 'liveagents') groupTitle = "Live Agents";
-    if (currentScheduleFilter === 'seasonalagents') groupTitle = "Seasonal Agents";
     if (currentScheduleFilter === 'otheragents') groupTitle = "CSR 1 Agents (Other Agents)";
     if (currentScheduleFilter === 'frisat') groupTitle = "CSR 1 Agents (Fri - Sat Schedule)";
     if (currentScheduleFilter === 'sunmon') groupTitle = "CSR 1 Agents (Sun - Mon Schedule)";
