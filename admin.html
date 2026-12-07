@@ -17,7 +17,8 @@
       --text-main: #EEEEEE;
       --text-muted: #888888;
       --gs-header-assignee-bg: #dbe5f1;
-      --gs-header-metrics-bg: #7b92b3;
+      --gs-header-3pd-bg: #4a6585;
+      --gs-header-live-bg: #3b5978;
       --gs-header-text: #ffffff;
       --gs-row-even: #f3f3f3;
       --gs-row-odd: #ffffff;
@@ -43,7 +44,7 @@
 
     .brand-header {
       width: 100%;
-      max-width: 1200px;
+      max-width: 1440px;
       margin-bottom: 10px;
       display: flex;
       justify-content: space-between;
@@ -87,7 +88,7 @@
       border-radius: 6px; 
       border: 1px solid var(--border-color);
       width: 100%;
-      max-width: 1200px; 
+      max-width: 1440px; 
       margin-bottom: 12px;
     }
 
@@ -229,20 +230,24 @@
     th, td { 
       border-right: 1px solid var(--gs-border); 
       border-bottom: 1px solid var(--gs-border); 
-      padding: 4px 8px; 
+      padding: 5px 6px; 
       text-align: center !important; 
-      font-size: 13px; 
+      font-size: 12px; 
       line-height: 1.25; 
       color: var(--gs-text); 
       font-variant-numeric: tabular-nums;
     }
 
     th { 
-      background-color: var(--gs-header-metrics-bg) !important; 
-      color: #000000 !important; 
-      padding: 6px 8px; 
+      background-color: var(--gs-header-3pd-bg) !important; 
+      color: #ffffff !important; 
+      padding: 6px 6px; 
       font-weight: bold !important; 
-      font-size: 13px;
+      font-size: 11px;
+    }
+
+    th.live-header {
+      background-color: var(--gs-header-live-bg) !important;
     }
 
     th.assignee-header { 
@@ -253,6 +258,10 @@
       text-align: left !important;
     }
 
+    .group-divider {
+      border-left: 2px solid #64748b !important;
+    }
+
     tr:nth-child(even) td { background-color: var(--gs-row-even); }
     tr:nth-child(odd) td { background-color: var(--gs-row-odd); }
     tr:hover td { background-color: #e8f0fe; }
@@ -261,6 +270,7 @@
       text-align: left !important; 
       font-weight: 700 !important; 
       color: #000000 !important;
+      white-space: nowrap;
     }
 
     .summary-row td { 
@@ -269,7 +279,7 @@
       color: #000000 !important; 
       border-top: 2px solid #000000 !important; 
       border-bottom: 2px solid #000000 !important; 
-      padding: 5px 8px; 
+      padding: 6px 6px; 
       text-align: center !important;
     }
 
@@ -298,7 +308,7 @@
   </div>
 
   <div class="card">
-    <div class="card-title">Daily Ticket Summary Processor (TL Match / Raw Count)</div>
+    <div class="card-title">Daily Ticket Summary Processor (3PD vs Live Remake Split)</div>
     <div class="controls">
       <div class="control-group">
         <label><b>Upload CSV File:</b></label>
@@ -331,7 +341,6 @@
 <script>
 const SYNC_TOPIC = "ywbisa_tracker_live_sync";
 
-// Broadcaster with automatic proxy/fallback if ntfy.sh is blocked on office Wi-Fi
 async function broadcastPayload(payload) {
   const payloadStr = JSON.stringify(payload);
   const endpoints = [
@@ -343,7 +352,7 @@ async function broadcastPayload(payload) {
   for (const url of endpoints) {
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 6000); // 6s timeout prevents hanging
+      const timeoutId = setTimeout(() => controller.abort(), 6000);
 
       const res = await fetch(url, {
         method: 'POST',
@@ -376,7 +385,7 @@ async function testNetworkConnection() {
     statusDiv.textContent = `✅ TV Relay Connection Active (Connected via ${res.url})`;
   } catch(err) {
     statusDiv.style.color = "#ef4444";
-    statusDiv.textContent = `❌ Cloud connection timed out on this Wi-Fi (${err.message}). Switch this PC to your phone's personal hotspot to broadcast.`;
+    statusDiv.textContent = `❌ Cloud connection timed out on this Wi-Fi (${err.message}).`;
   }
 }
 
@@ -464,9 +473,7 @@ dropZone.addEventListener('drop', (e) => {
 
 function handleSelectedFile(file) {
   dropZoneText.innerHTML = `Loaded: <span>${file.name}</span>`;
-  
-  // Auto-detect day from filename or file contents if targetDay is blank
-  const fnMatch = file.name.match(/-(\d{2})-\d{4}\.csv$/i) || file.name.match(/\d{4}-\d{2}-(\d{2})/);
+  const fnMatch = file.name.match(/-(\d{2})-\d{4}\.csv\$/i) || file.name.match(/\d{4}-\d{2}-(\d{2})/);
   if (fnMatch && !targetDayInput.value) {
     targetDayInput.value = parseInt(fnMatch[1], 10);
   }
@@ -483,7 +490,7 @@ function processCSV() {
   }
 
   statusDiv.style.color = "var(--brand-beige)";
-  statusDiv.textContent = "Processing CSV matching TL tracker totals...";
+  statusDiv.textContent = "Processing CSV matching 3PD & Live Remake ticket types...";
 
   const file = fileInput.files[0];
   const reader = new FileReader();
@@ -492,7 +499,6 @@ function processCSV() {
     try {
       const parsedData = parseCSV(e.target.result);
 
-      // Auto-detect latest day from Solved column if targetDay is empty
       if (isNaN(targetDay)) {
         targetDay = autoDetectLatestDay(parsedData);
         if (targetDay) {
@@ -508,40 +514,43 @@ function processCSV() {
       if (summaryArray && summaryArray.length > 0) {
         renderTable(summaryArray);
 
+        // 12-COLUMN COMPACT ARRAY PAYLOAD
         const compactPayload = {
+          v: 2,
           day: targetDay,
           updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
           r: summaryArray.map(item => [
             item.name,
-            item.successful,
-            item.denied,
-            item.refunded,
-            item.coolOff,
-            item.escalated,
-            item.expired,
-            item.totalDispute,
-            item.winRate
+            item.s3,
+            item.d3,
+            item.r3,
+            item.e3,
+            item.disp3,
+            item.win3,
+            item.sl,
+            item.dl,
+            item.rl,
+            item.displ,
+            item.winl
           ])
         };
 
-        // Local browser storage sync (Instant on same computer)
         localStorage.setItem('atom_tracker_live_data', JSON.stringify(compactPayload));
         try { new BroadcastChannel('atom_tracker_live_channel').postMessage(compactPayload); } catch(err) {}
 
-        // Cloud broadcast with timeout handling
         statusDiv.textContent = `Broadcasting data for ${summaryArray.length} agents directly to Smart TV...`;
         
         try {
-          const res = await broadcastPayload(compactPayload);
+          await broadcastPayload(compactPayload);
           statusDiv.style.color = "#22c55e";
           statusDiv.textContent = `✅ Processed Day ${targetDay} (${summaryArray.length} agents) and broadcast live! Smart TV will update immediately.`;
         } catch(err) {
           statusDiv.style.color = "#ef4444";
-          statusDiv.textContent = `⚠️ Processed locally, but TV broadcast timed out (${err.message}). Your office Wi-Fi is blocking ntfy. Connect this computer to your phone hotspot to push the update.`;
+          statusDiv.textContent = `⚠️ Processed locally, but TV broadcast timed out (${err.message}).`;
         }
       } else {
         statusDiv.style.color = "#ef4444";
-        statusDiv.textContent = `⚠️ No records found for Day ${targetDay}. In your CSV, the dates are Day 1 or Day 2.`;
+        statusDiv.textContent = `⚠️ No records found for Day ${targetDay}.`;
         renderTable([]);
       }
     } catch(err) {
@@ -558,14 +567,18 @@ function autoDetectLatestDay(rows) {
   if (!rows || rows.length < 2) return null;
   const headers = rows[0].map(h => cleanStr(h).toLowerCase());
   let dateIdx = headers.findIndex(h => h.includes('solved') || h.includes('updated'));
-  if (dateIdx === -1) dateIdx = 13;
+  if (dateIdx === -1) dateIdx = 10;
 
-  for (let i = 1; i < Math.min(rows.length, 500); i++) {
+  let maxDay = null;
+  for (let i = 1; i < Math.min(rows.length, 1000); i++) {
     const val = cleanStr(rows[i][dateIdx]);
     const m = val.match(/\d{4}-\d{2}-(\d{2})/);
-    if (m) return parseInt(m[1], 10);
+    if (m) {
+      const d = parseInt(m[1], 10);
+      if (maxDay === null || d > maxDay) maxDay = d;
+    }
   }
-  return null;
+  return maxDay;
 }
 
 function generateSummary(rows, targetDay) {
@@ -574,21 +587,24 @@ function generateSummary(rows, targetDay) {
   const headers = rows[0].map(h => cleanStr(h).toLowerCase());
   let assigneeIdx = headers.findIndex(h => h.includes('assignee') && !h.includes('updated'));
   let statusIdx = headers.findIndex(h => h === 'status' || (h.includes('status') && !h.includes('updated')));
+  let typeIdx = headers.findIndex(h => h.includes('dispute type') || h === 'type');
   let dateIdx = headers.findIndex(h => h.includes('solved'));
   if (dateIdx === -1) dateIdx = headers.findIndex(h => h.includes('assignee updated') || h.includes('updated'));
 
   if (assigneeIdx === -1) assigneeIdx = 2;
   if (statusIdx === -1) statusIdx = 1;
-  if (dateIdx === -1) dateIdx = 13;
+  if (typeIdx === -1) typeIdx = 5;
+  if (dateIdx === -1) dateIdx = 10;
 
   const stats = {};
 
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i];
-    if (!row || row.length <= Math.max(assigneeIdx, statusIdx, dateIdx)) continue;
+    if (!row || row.length <= Math.max(assigneeIdx, statusIdx, typeIdx, dateIdx)) continue;
 
     const assignee = cleanStr(row[assigneeIdx]);
     const status = cleanStr(row[statusIdx]);
+    const disputeType = cleanStr(row[typeIdx]).toUpperCase();
     const updatedStr = cleanStr(row[dateIdx]);
 
     if (!assignee || assignee === '-' || assignee === "'-") continue;
@@ -611,26 +627,48 @@ function generateSummary(rows, targetDay) {
     if (rowDay !== targetDay) continue;
 
     if (!stats[assignee]) {
-      stats[assignee] = { successful: 0, denied: 0, refunded: 0, coolOff: 0, escalated: 0, expired: 0 };
+      stats[assignee] = {
+        s3: 0, d3: 0, r3: 0, e3: 0,
+        sl: 0, dl: 0, rl: 0, el: 0
+      };
     }
 
     const lowerStatus = status.toLowerCase();
-    if (lowerStatus === 'successful') stats[assignee].successful++;
-    else if (lowerStatus === 'unsuccessful' || lowerStatus === 'denied') stats[assignee].denied++;
-    else if (lowerStatus === 'already refunded') stats[assignee].refunded++;
-    else if (lowerStatus === 'cool off') stats[assignee].coolOff++;
-    else if (lowerStatus === 'escalated') stats[assignee].escalated++;
-    else if (lowerStatus === 'expired') stats[assignee].expired++;
+    const isLive = (disputeType === 'REPREP');
+    const is3PD = (disputeType.includes('ERROR_CHAR') || disputeType.includes('CANCELLATION'));
+
+    if (is3PD) {
+      if (lowerStatus === 'successful') stats[assignee].s3++;
+      else if (lowerStatus === 'unsuccessful' || lowerStatus === 'denied') stats[assignee].d3++;
+      else if (lowerStatus === 'already refunded') stats[assignee].r3++;
+      else if (lowerStatus === 'expired') stats[assignee].e3++;
+    } else if (isLive) {
+      if (lowerStatus === 'successful') stats[assignee].sl++;
+      else if (lowerStatus === 'unsuccessful' || lowerStatus === 'denied') stats[assignee].dl++;
+      else if (lowerStatus === 'already refunded') stats[assignee].rl++;
+      else if (lowerStatus === 'expired') stats[assignee].el++;
+    }
   }
 
   return Object.keys(stats).map(name => {
     const s = stats[name];
-    const totalDispute = s.successful + s.denied + s.refunded + s.coolOff + s.escalated; 
-    const winRateDenom = s.successful + s.denied + s.coolOff;
-    const winRate = winRateDenom > 0 ? (s.successful / winRateDenom * 100).toFixed(2) : "0.00";
+    // 3PD Disputed & Winrate (Expired excluded from Disputed)
+    const disp3 = s.s3 + s.d3 + s.r3;
+    const win3Denom = s.s3 + s.d3;
+    const win3 = win3Denom > 0 ? parseFloat((s.s3 / win3Denom * 100).toFixed(2)) : 0.00;
 
-    return { name, ...s, totalDispute, winRate: parseFloat(winRate) };
-  }).sort((a, b) => b.totalDispute - a.totalDispute);
+    // Live Remake Disputed & Winrate
+    const displ = s.sl + s.dl + s.rl;
+    const winlDenom = s.sl + s.dl;
+    const winl = winlDenom > 0 ? parseFloat((s.sl / winlDenom * 100).toFixed(2)) : 0.00;
+
+    return {
+      name,
+      s3: s.s3, d3: s.d3, r3: s.r3, e3: s.e3, disp3, win3,
+      sl: s.sl, dl: s.dl, rl: s.rl, displ, winl,
+      combinedTotal: disp3 + displ
+    };
+  }).sort((a, b) => b.combinedTotal - a.combinedTotal);
 }
 
 function renderTable(data) {
@@ -640,21 +678,74 @@ function renderTable(data) {
     return;
   }
 
-  let totals = { succ: 0, den: 0, ref: 0, cool: 0, esc: 0, exp: 0, total: 0 };
-  let html = `<table id="summaryTable"><thead><tr><th class="assignee-header">Assignee</th><th>Successful</th><th>Denied</th><th>Already Refunded</th><th>Cool Off</th><th>Escalated</th><th>Expired</th><th>Total Order Disputed</th><th>Winrate</th></tr></thead><tbody>`;
+  let tot = { s3: 0, d3: 0, r3: 0, e3: 0, disp3: 0, sl: 0, dl: 0, rl: 0, displ: 0 };
+
+  let html = `
+    <table id="summaryTable">
+      <thead>
+        <tr>
+          <th class="assignee-header">Assignee</th>
+          <th>3PD Success</th>
+          <th>3PD Denied</th>
+          <th>3PD Already Refunded</th>
+          <th>3PD Expired</th>
+          <th>3PD Disputed</th>
+          <th>3PD Winrate</th>
+          <th class="live-header group-divider">LIVE Success</th>
+          <th class="live-header">Live Denied</th>
+          <th class="live-header">Live Already Refunded</th>
+          <th class="live-header">Live Disputed</th>
+          <th class="live-header">Live Winrate</th>
+        </tr>
+      </thead>
+      <tbody>
+  `;
 
   data.forEach(row => {
-    totals.succ += row.successful; totals.den += row.denied; totals.ref += row.refunded;
-    totals.cool += row.coolOff; totals.esc += row.escalated; totals.exp += row.expired;
-    totals.total += row.totalDispute;
+    tot.s3 += row.s3; tot.d3 += row.d3; tot.r3 += row.r3; tot.e3 += row.e3; tot.disp3 += row.disp3;
+    tot.sl += row.sl; tot.dl += row.dl; tot.rl += row.rl; tot.displ += row.displ;
 
-    html += `<tr><td class="text-left">${row.name}</td><td>${row.successful}</td><td>${row.denied}</td><td>${row.refunded}</td><td>${row.coolOff}</td><td>${row.escalated}</td><td>${row.expired}</td><td>${row.totalDispute}</td><td>${row.winRate.toFixed(2)}%</td></tr>`;
+    html += `
+      <tr>
+        <td class="text-left">${row.name}</td>
+        <td>${row.s3}</td>
+        <td>${row.d3}</td>
+        <td>${row.r3}</td>
+        <td>${row.e3}</td>
+        <td><b>${row.disp3}</b></td>
+        <td><b>${row.win3.toFixed(2)}%</b></td>
+        <td class="group-divider">${row.sl}</td>
+        <td>${row.dl}</td>
+        <td>${row.rl}</td>
+        <td><b>${row.displ}</b></td>
+        <td><b>${row.winl.toFixed(2)}%</b></td>
+      </tr>
+    `;
   });
 
-  const overallWinRateDenom = totals.succ + totals.den + totals.cool;
-  const overallWinRate = overallWinRateDenom > 0 ? (totals.succ / overallWinRateDenom * 100).toFixed(2) : "0.00";
+  const totWin3Denom = tot.s3 + tot.d3;
+  const totWin3 = totWin3Denom > 0 ? (tot.s3 / totWin3Denom * 100).toFixed(2) : "0.00";
 
-  html += `<tr class="summary-row"><td class="text-left">Grand Total</td><td>${totals.succ}</td><td>${totals.den}</td><td>${totals.ref}</td><td>${totals.cool}</td><td>${totals.esc}</td><td>${totals.exp}</td><td>${totals.total}</td><td>${overallWinRate}%</td></tr></tbody></table>`;
+  const totWinlDenom = tot.sl + tot.dl;
+  const totWinl = totWinlDenom > 0 ? (tot.sl / totWinlDenom * 100).toFixed(2) : "0.00";
+
+  html += `
+      <tr class="summary-row">
+        <td class="text-left">Grand Total</td>
+        <td>${tot.s3}</td>
+        <td>${tot.d3}</td>
+        <td>${tot.r3}</td>
+        <td>${tot.e3}</td>
+        <td>${tot.disp3}</td>
+        <td>${totWin3}%</td>
+        <td class="group-divider">${tot.sl}</td>
+        <td>${tot.dl}</td>
+        <td>${tot.rl}</td>
+        <td>${tot.displ}</td>
+        <td>${totWinl}%</td>
+      </tr>
+    </tbody>
+  </table>`;
   outputDiv.innerHTML = html;
 }
 
