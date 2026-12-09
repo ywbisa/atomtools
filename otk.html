@@ -443,6 +443,7 @@
             font-size: 12px;
             display: inline-block;
             border: 1px solid #ceead6;
+            white-space: nowrap;
         }
         .sla-badge.urgent {
             background-color: #fce8e6;
@@ -1012,7 +1013,7 @@ async function processCSVs() {
             let lowest = slaList[0].label;
             let highest = slaList[slaList.length - 1].label;
 
-            slaSummary = (lowest === highest) ? lowest : (lowest + " -" + highest);
+            slaSummary = (lowest === highest) ? lowest : (lowest + "  -  " + highest);
             if (slaList[0].minutes <= 60) isUrgent = true;
         }
 
