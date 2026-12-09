@@ -297,12 +297,13 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 10px;
+            gap: 14px;
         }
 
         .assignee-left {
             display: flex;
             align-items: center;
+            white-space: nowrap;
         }
 
         .shift-badge {
@@ -1168,6 +1169,11 @@ async function copyLeftoverTicketsToClipboard() {
             logging: false,
             useCORS: true,
             onclone: (clonedDoc) => {
+                const clonedTable = clonedDoc.getElementById('primaryTable');
+                if (clonedTable) {
+                    clonedTable.style.width = 'auto';
+                    clonedTable.style.minWidth = '460px';
+                }
                 clonedDoc.querySelectorAll('.cooloff-col, .disputed-col, .agentsticket-col, .needed-col, .cooloff-stat, .disputed-stat, .agentsticket-stat, .needed-stat').forEach(el => {
                     el.style.display = 'none';
                 });
