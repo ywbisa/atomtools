@@ -191,6 +191,19 @@
         }
         .btn-copy-img-main:hover { opacity: 0.85; }
 
+        .btn-copy-leftover {
+            background-color: #5e5ce6;
+            color: #ffffff;
+            font-size: 0.8em;
+            padding: 6px 12px;
+            font-weight: 700;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .btn-copy-leftover:hover { opacity: 0.85; }
+
         /* REMOVE & RESTORE BUTTON STYLES */
         .btn-remove-agent {
             background-color: #fee2e2;
@@ -1132,6 +1145,62 @@ async function copyViewImageToClipboard() {
     }
 }
 
+/* COPY LEFTOVER TICKETS IMAGE (ONLY ASSIGNEE, OPEN TICKETS, AND SLA) */
+async function copyLeftoverTicketsToClipboard() {
+    const btn = document.getElementById('copyLeftoverBtn');
+    
+    const targetElement = currentViewMode === 'list' 
+        ? document.getElementById('primaryTable') 
+        : document.getElementById('primaryGrid');
+
+    if (!targetElement || lastResults.length === 0) {
+        alert("No view data available to copy!");
+        return;
+    }
+
+    try {
+        btn.textContent = "⏳ Copying...";
+
+        const canvas = await html2canvas(targetElement, {
+            scale: 2,
+            backgroundColor: currentViewMode === 'list' ? '#ffffff' : '#0a0a0a',
+            logging: false,
+            useCORS: true,
+            onclone: (clonedDoc) => {
+                clonedDoc.querySelectorAll('.cooloff-col, .disputed-col, .agentsticket-col, .needed-col, .cooloff-stat, .disputed-stat, .agentsticket-stat, .needed-stat').forEach(el => {
+                    el.style.display = 'none';
+                });
+                clonedDoc.querySelectorAll('.open-stat').forEach(el => {
+                    el.style.gridColumn = 'span 2';
+                });
+            }
+        });
+
+        canvas.toBlob(async (blob) => {
+            if (!blob) {
+                alert("Failed to render image blob.");
+                btn.textContent = "📋 Copy Leftover Tickets";
+                return;
+            }
+
+            await navigator.clipboard.write([
+                new ClipboardItem({ 'image/png': blob })
+            ]);
+
+            btn.textContent = "✅ Leftover Copied!";
+            setTimeout(() => {
+                btn.textContent = "📋 Copy Leftover Tickets";
+            }, 3000);
+
+        }, 'image/png');
+
+    } catch (err) {
+        console.error("Clipboard leftover tickets copy failed:", err);
+        alert("Unable to copy image directly to clipboard!");
+        btn.textContent = "📋 Copy Leftover Tickets";
+    }
+}
+
 /* COPY INDIVIDUAL AGENT CARD TO CLIPBOARD (EXCLUDES NEEDED TICKETS) */
 async function copySingleCardImage(btnElement, cardId) {
     const card = document.getElementById(cardId);
@@ -1191,9 +1260,9 @@ function generateTableHTML(dataList, tableId, isCSR1 = false) {
             '<tr>' +
                 '<th class="text-left">Assignee</th>' +
                 '<th>Open Tickets</th>' +
-                '<th>Cool Off Tickets</th>' +
-                '<th>Total Tickets Disputed</th>' +
-                '<th>Agents Ticket</th>' +
+                '<th class="cooloff-col">Cool Off Tickets</th>' +
+                '<th class="disputed-col">Total Tickets Disputed</th>' +
+                '<th class="agentsticket-col">Agents Ticket</th>' +
                 '<th class="needed-col">Needed Tickets</th>' +
                 '<th>SLA</th>' +
             '</tr>' +
@@ -1225,9 +1294,9 @@ function generateTableHTML(dataList, tableId, isCSR1 = false) {
                 '</div>' +
             '</td>' +
             '<td>' + r.open + '</td>' +
-            '<td>' + r.cool + '</td>' +
-            '<td><b>' + r.disp + '</b></td>' +
-            '<td><b>' + agentsTicket + '</b></td>' +
+            '<td class="cooloff-col">' + r.cool + '</td>' +
+            '<td class="disputed-col"><b>' + r.disp + '</b></td>' +
+            '<td class="agentsticket-col"><b>' + agentsTicket + '</b></td>' +
             '<td class="needed-col"><span style="color:' + neededColor + '; font-weight:bold;">' + r.needed + '</span></td>' +
             '<td>' + slaHtml + '</td>' +
         '</tr>';
@@ -1273,19 +1342,19 @@ function generateCardViewHTML(dataList, gridId, isCSR1 = false) {
                 '</div>' +
             '</div>' +
             '<div class="card-stats">' +
-                '<div class="stat-item">' +
+                '<div class="stat-item open-stat">' +
                     '<span class="stat-label">Open</span>' +
                     '<span class="stat-value">' + r.open + '</span>' +
                 '</div>' +
-                '<div class="stat-item">' +
+                '<div class="stat-item cooloff-stat">' +
                     '<span class="stat-label">Cool Off</span>' +
                     '<span class="stat-value">' + r.cool + '</span>' +
                 '</div>' +
-                '<div class="stat-item">' +
+                '<div class="stat-item disputed-stat">' +
                     '<span class="stat-label">Disputed</span>' +
                     '<span class="stat-value">' + r.disp + '</span>' +
                 '</div>' +
-                '<div class="stat-item">' +
+                '<div class="stat-item agentsticket-stat">' +
                     '<span class="stat-label">Agents Ticket</span>' +
                     '<span class="stat-value">' + agentsTicket + '</span>' +
                 '</div>' +
@@ -1333,6 +1402,9 @@ function renderViews(data) {
     html += '' +
         '<button onclick="copyViewImageToClipboard()" id="copyImgBtnMain" class="btn-copy-img-main">' +
             copyBtnLabel +
+        '</button>' +
+        '<button onclick="copyLeftoverTicketsToClipboard()" id="copyLeftoverBtn" class="btn-copy-leftover">' +
+            '📋 Copy Leftover Tickets' +
         '</button>' +
         '<button onclick="exportForTampermonkey()" class="btn-export">' +
             '🎲 Export Randomized Tampermonkey Queue JSON (' + currentScheduleFilter.toUpperCase() + ')' +
