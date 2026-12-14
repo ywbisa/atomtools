@@ -509,7 +509,6 @@ let excludedCSR1Agents = new Set(); // Stores absent/on-leave CSR 1 agents
 // Agent Shift Schedules (MNL TIME)
 const AGENT_TIMES = {
     // 6PM - 3AM
-    "Christian Antatico": "6PM - 3AM",
     "Janevic Alolor": "6PM - 3AM",
     "Marymay Musa": "6PM - 3AM",
     "Hannah Mautad": "6PM - 3AM",
@@ -519,7 +518,6 @@ const AGENT_TIMES = {
     // 8PM - 5AM
     "Miguel Angelo Geolina": "8PM - 5AM",
     "Lloyd Propia": "8PM - 5AM",
-    "Kiffe Belenson": "8PM - 5AM",
     "Jeussane Demoral": "8PM - 5AM",
     "Jasmine Ceballos": "8PM - 5AM",
     "Johas Camello": "8PM - 5AM",
@@ -529,7 +527,6 @@ const AGENT_TIMES = {
     "Harold Makiling": "8PM - 5AM",
 
     // 10PM - 7AM
-    "Aljel Damalerio": "10PM - 7AM",
     "Irene Simbajon": "10PM - 7AM",
     "Gabrielle Abajero": "10PM - 7AM",
     "Genevev Bantilan": "10PM - 7AM",
@@ -565,7 +562,6 @@ const AGENT_TIMES = {
 // Master Chronological Order (6PM -> 8PM -> 10PM -> 12AM -> 2AM)
 const MASTER_SHIFT_ORDER = [
     // 6PM - 3AM
-    "Christian Antatico",
     "Janevic Alolor",
     "Marymay Musa",
     "Hannah Mautad",
@@ -575,7 +571,6 @@ const MASTER_SHIFT_ORDER = [
     // 8PM - 5AM
     "Miguel Angelo Geolina",
     "Lloyd Propia",
-    "Kiffe Belenson",
     "Jeussane Demoral",
     "Jasmine Ceballos",
     "Johas Camello",
@@ -585,7 +580,6 @@ const MASTER_SHIFT_ORDER = [
     "Harold Makiling",
 
     // 10PM - 7AM
-    "Aljel Damalerio",
     "Irene Simbajon",
     "Gabrielle Abajero",
     "Genevev Bantilan",
@@ -633,6 +627,9 @@ const SECONDARY_AGENTS = [
 
 // Live Agents Grouping (Organized chronologically 10PM -> 12AM -> 2AM)
 const LIVE_AGENTS = [
+    "Genevev Bantilan",
+    "Erica Goloran",
+    "Jamaica Rosales",
     "Saimor Panganiban",
     "Siti Quituar",
     "Hazel Versuela",
@@ -649,20 +646,16 @@ const LIVE_AGENTS = [
 
 // Fri - Sat Specific Ordering (Organized chronologically 6PM -> 8PM -> 10PM, Excluding Live Agents)
 const FRI_SAT_AGENTS = [
-    "Christian Antatico",
     "Janevic Alolor",
     "Marymay Musa",
     "Hannah Mautad",
     "Ausie Delima",
     "Lloyd Propia",
-    "Kiffe Belenson",
     "Jeussane Demoral",
     "Johas Camello",
     "Laurence James Quistadio",
-    "Aljel Damalerio",
     "Irene Simbajon",
     "Gabrielle Abajero",
-    "Genevev Bantilan",
     "Russeljan Nguho",
     "Jenschelle Eslais"
 ];
@@ -681,8 +674,6 @@ const SUN_MON_AGENTS = [
     "Daisy Beronilla",
     "Shaira Castillo",
     "Renzelkenn Bueno",
-    "Erica Goloran",
-    "Jamaica Rosales",
     "Rheamae Buscano"
 ];
 
@@ -1014,7 +1005,7 @@ async function processCSVs() {
             let lowest = slaList[0].label;
             let highest = slaList[slaList.length - 1].label;
 
-            slaSummary = (lowest === highest) ? lowest : (lowest + "  -  " + highest);
+            slaSummary = (lowest === highest) ? lowest : (lowest + "  -  " + highest);
             if (slaList[0].minutes <= 60) isUrgent = true;
         }
 
