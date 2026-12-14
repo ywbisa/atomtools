@@ -1,0 +1,1889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent Monitoring System</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23000000'/><text x='50%' y='64%' font-family='sans-serif' font-weight='800' font-size='44' fill='%23ffffff' text-anchor='middle'>AM</text></svg>">
+
+    <!-- PAPAPARSE & HTML2CANVAS LIBRARIES -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-page: #000000;
+            --bg-surface: #0d0d0d;
+            --bg-input: #171717;
+            --border-dark: #2a2a2a;
+            --text-main: #f5f5f5;
+            --text-muted: #a3a3a3;
+            --accent: #ffffff;
+            --accent-hover: #e5e5e5;
+        }
+
+        * { box-sizing: border-box; }
+        body { 
+            font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            padding: 12px; 
+            background-color: var(--bg-page); 
+            color: var(--text-main); 
+            margin: 0;
+            font-size: 13px;
+            -webkit-font-smoothing: antialiased;
+        }
+        .container { 
+            width: 100%; 
+            max-width: 1360px; 
+            margin: 0 auto; 
+        }
+
+        /* COMPACT TOP PANEL */
+        .control-panel {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-dark);
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-dark);
+        }
+
+        h1 { 
+            margin: 0; 
+            color: #ffffff; 
+            font-size: 1rem; 
+            font-weight: 700; 
+            letter-spacing: 0.4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .title-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #22c55e;
+            display: inline-block;
+        }
+
+        .tz-chip {
+            font-size: 11px;
+            color: #d4d4d4;
+            background: #171717;
+            border: 1px solid #333333;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+
+        .controls-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .params-row {
+            display: grid;
+            grid-template-columns: 1fr 0.8fr 0.9fr 1.3fr auto;
+            gap: 8px;
+            align-items: end;
+        }
+
+        @media (max-width: 860px) {
+            .controls-row, .params-row {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            }
+        }
+
+        .form-group { display: flex; flex-direction: column; }
+        label { 
+            font-weight: 600; 
+            margin-bottom: 3px; 
+            font-size: 10px; 
+            text-transform: uppercase; 
+            letter-spacing: 0.4px;
+            color: var(--text-muted); 
+        }
+
+        .drop-zone {
+            border: 1px dashed #3f3f46;
+            border-radius: 5px;
+            padding: 6px 10px;
+            text-align: center;
+            background-color: var(--bg-input);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 34px;
+            transition: border-color 0.15s, background-color 0.15s;
+        }
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: #ffffff;
+            background-color: #222222;
+        }
+        .drop-zone-text {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            pointer-events: none;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+        .drop-zone-text span { color: #ffffff; font-weight: 600; }
+        input[type="file"] { display: none; }
+
+        input[type="number"], select { 
+            padding: 0 8px; 
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-dark); 
+            border-radius: 5px; 
+            color: #ffffff;
+            font-size: 12px;
+            outline: none;
+            height: 34px;
+        }
+        input[type="number"]:focus, select:focus {
+            border-color: #ffffff;
+        }
+
+        .btn-process {
+            background-color: #ffffff;
+            color: #000000;
+            border: none;
+            padding: 0 16px;
+            height: 34px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 12px;
+            white-space: nowrap;
+            transition: background-color 0.15s;
+        }
+        .btn-process:hover { background-color: #e5e5e5; }
+
+        /* TOOLBAR: FILTERS + VIEW SWITCHER + ACTIONS */
+        .toolbar-wrap {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+            padding: 8px 10px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-dark);
+            border-radius: 8px;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .right-controls {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-left: auto;
+        }
+
+        .btn-filter, .btn-view {
+            background-color: var(--bg-input);
+            color: var(--text-muted);
+            border: 1px solid var(--border-dark);
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 11.5px;
+            transition: all 0.15s ease;
+        }
+        .btn-filter:hover, .btn-view:hover {
+            background-color: #262626;
+            color: #ffffff;
+        }
+        .btn-filter.active, .btn-view.active {
+            background-color: #ffffff;
+            color: #000000;
+            border-color: #ffffff;
+        }
+
+        .view-switcher-group {
+            display: flex;
+            gap: 3px;
+            background-color: #000000;
+            padding: 2px;
+            border-radius: 6px;
+            border: 1px solid var(--border-dark);
+        }
+
+        .btn-action {
+            font-size: 11.5px;
+            padding: 5px 10px;
+            font-weight: 600;
+            border-radius: 5px;
+            border: 1px solid #333333;
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
+        }
+        .btn-action:hover { opacity: 0.88; }
+        .btn-copy-img-main { background-color: #ffffff; color: #000000; border-color: #ffffff; }
+        .btn-copy-leftover { background-color: #262626; color: #ffffff; border-color: #404040; }
+        .btn-export { background-color: #16a34a; color: #ffffff; border-color: #16a34a; }
+        .btn-reset-agents { background-color: #ea580c; color: #ffffff; border-color: #ea580c; }
+
+        .section-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 6px 0 8px 0;
+        }
+        h2.table-title {
+            margin: 0;
+            color: #e5e5e5;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        h2.table-title::before {
+            content: '';
+            display: inline-block;
+            width: 3px;
+            height: 12px;
+            background-color: #ffffff;
+            border-radius: 2px;
+        }
+        .agent-count-pill {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        /* =========================================================
+           COMPACT PROFESSIONAL CARD VIEW (MONOCHROME / BLACK ACCENTS)
+           ========================================================= */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+            align-items: start;
+        }
+
+        .agent-card {
+            background-color: #ffffff;
+            border: 1px solid #d4d4d8;
+            border-radius: 7px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+            color: #111111;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            background-color: #111111;
+            border-bottom: 1px solid #262626;
+            padding: 7px 10px;
+        }
+
+        .card-title-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .agent-name {
+            font-weight: 700;
+            color: #ffffff;
+            font-size: 13px;
+            margin: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .shift-badge {
+            background-color: #262626;
+            color: #e5e5e5;
+            border: 1px solid #404040;
+            padding: 1px 5px;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: 700;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+            flex-shrink: 0;
+        }
+
+        .card-header-actions {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .btn-card-remove {
+            background-color: transparent;
+            color: #f87171;
+            border: 1px solid #7f1d1d;
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-size: 10.5px;
+            font-weight: 700;
+            cursor: pointer;
+            line-height: 1.2;
+            transition: all 0.15s;
+        }
+        .btn-card-remove:hover {
+            background-color: #dc2626;
+            color: #ffffff;
+            border-color: #dc2626;
+        }
+
+        .btn-card-copy {
+            background-color: #262626;
+            color: #ffffff;
+            border: 1px solid #404040;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 10.5px;
+            font-weight: 600;
+            cursor: pointer;
+            line-height: 1.4;
+            transition: background-color 0.15s;
+        }
+        .btn-card-copy:hover {
+            background-color: #404040;
+        }
+
+        /* COMPACT 3-COLUMN KPI STRIP */
+        .kpi-strip {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            border-bottom: 1px solid #e4e4e7;
+            background-color: #ffffff;
+        }
+
+        .kpi-cell {
+            padding: 6px 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-right: 1px solid #e4e4e7;
+        }
+        .kpi-cell:last-child {
+            border-right: none;
+        }
+
+        .kpi-label {
+            font-size: 9.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: #71717a;
+            margin-bottom: 1px;
+        }
+
+        .kpi-value {
+            font-size: 16px;
+            font-weight: 800;
+            color: #09090b;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.15;
+        }
+        .kpi-cell.disputed-stat .kpi-value { color: #15803d; }
+        .kpi-cell.agentsticket-stat .kpi-value { color: #09090b; }
+
+        /* COMPACT LAST HANDLED BAR */
+        .last-handled-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: 5px 10px;
+            background-color: #fafafa;
+            border-bottom: 1px solid #e4e4e7;
+            font-size: 11px;
+            flex-wrap: wrap;
+        }
+        .last-handled-title {
+            font-size: 9.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #71717a;
+            letter-spacing: 0.3px;
+        }
+        .last-handled-right {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .ticket-id-badge {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+            font-weight: 700;
+            background-color: #f4f4f5;
+            color: #18181b;
+            border: 1px solid #d4d4d8;
+            padding: 1px 5px;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .ticket-id-badge:hover { background-color: #e4e4e7; }
+
+        .handled-time-badge {
+            font-size: 10.5px;
+            font-weight: 600;
+            color: #52525b;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        .no-prod-badge {
+            font-size: 10.5px;
+            font-weight: 700;
+            background-color: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+            padding: 1px 6px;
+            border-radius: 3px;
+            white-space: nowrap;
+        }
+
+        /* COMPACT HOURLY BREAKDOWN */
+        .hourly-section {
+            display: flex;
+            flex-direction: column;
+            background-color: #ffffff;
+        }
+
+        .hourly-header {
+            background-color: #f4f4f5;
+            padding: 4px 10px;
+            font-size: 9.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            color: #52525b;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+            border-bottom: 1px solid #e4e4e7;
+        }
+
+        .away-summary-pill {
+            background-color: #fef3c7;
+            color: #92400e;
+            border: 1px solid #f59e0b;
+            padding: 1px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: none;
+            white-space: nowrap;
+        }
+        .away-summary-pill.clean {
+            background-color: #dcfce7;
+            color: #166534;
+            border-color: #86efac;
+        }
+
+        .hourly-list {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .hourly-block {
+            display: flex;
+            flex-direction: column;
+            border-bottom: 1px solid #f4f4f5;
+        }
+        .hourly-block:last-child { border-bottom: none; }
+
+        .hourly-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 2.5px 10px;
+            font-size: 11.5px;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.35;
+        }
+        .hourly-row.active-hour { background-color: #ffffff; color: #111111; }
+        .hourly-row.zero-hour { color: #a1a1aa; background-color: #fcfcfc; }
+        .hourly-row.away-hour { background-color: #fffbeb; color: #92400e; }
+        .hourly-row.early-hour { background-color: #f4f4f5; color: #18181b; }
+        .hourly-row.ot-hour { background-color: #fff7ed; color: #9a3412; }
+
+        .hourly-time-label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: 600;
+        }
+
+        .tag-mini {
+            font-size: 9px;
+            font-weight: 800;
+            padding: 0 4px;
+            border-radius: 2px;
+            text-transform: uppercase;
+            line-height: 1.3;
+        }
+        .tag-early { background: #27272a; color: #ffffff; border: 1px solid #27272a; }
+        .tag-ot { background: #ffedd5; color: #c2410c; border: 1px solid #fdba74; }
+        .tag-away-hr { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+
+        .hourly-count {
+            font-weight: 700;
+            padding: 0 6px;
+            border-radius: 10px;
+            font-size: 11px;
+            min-width: 24px;
+            text-align: center;
+        }
+        .hourly-row.active-hour .hourly-count {
+            background-color: #dcfce7;
+            color: #15803d;
+        }
+        .hourly-row.away-hour .hourly-count {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+        .hourly-row.early-hour .hourly-count {
+            background-color: #e4e4e7;
+            color: #18181b;
+        }
+        .hourly-row.ot-hour .hourly-count {
+            background-color: #ffedd5;
+            color: #9a3412;
+        }
+        .hourly-row.zero-hour .hourly-count {
+            color: #d4d4d8;
+            font-weight: 500;
+        }
+
+        /* SLIM AWAY GAP LINE */
+        .away-gap-note {
+            background-color: #fffbeb;
+            border-top: 1px dashed #fcd34d;
+            padding: 2px 10px 2px 14px;
+            font-size: 10.5px;
+            color: #92400e;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            font-variant-numeric: tabular-nums;
+        }
+        .away-gap-note.long-gap {
+            background-color: #fef2f2;
+            border-top-color: #fca5a5;
+            color: #991b1b;
+        }
+
+        /* =========================================================
+           COMPACT SPREADSHEET TABLE (LIST VIEW)
+           ========================================================= */
+        table { 
+            width: 100%; 
+            border-collapse: separate; 
+            border-spacing: 0;
+            margin-bottom: 16px;
+            background-color: #ffffff;
+            border-top: 1px solid #d4d4d8;
+            border-left: 1px solid #d4d4d8;
+            border-radius: 6px;
+            overflow: hidden;
+            color: #111111;
+        }
+        th, td { 
+            border-right: 1px solid #d4d4d8; 
+            border-bottom: 1px solid #d4d4d8; 
+            padding: 6px 9px; 
+            text-align: center; 
+            font-size: 12px; 
+            line-height: 1.3;
+        }
+        th { 
+            background-color: #111111 !important; 
+            font-weight: 700; 
+            color: #ffffff !important;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            padding: 7px 9px;
+            border-right: 1px solid #262626;
+            border-bottom: 1px solid #262626;
+        }
+        
+        td.text-left, th.text-left { text-align: left; }
+        td.text-left {
+            background-color: #f4f4f5;
+            color: #111111;
+        }
+
+        .assignee-cell {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .assignee-left {
+            display: flex;
+            align-items: center;
+            white-space: nowrap;
+            font-weight: 600;
+        }
+        table .shift-badge {
+            background-color: #e4e4e7;
+            color: #27272a;
+            border-color: #d4d4d8;
+        }
+
+        .btn-remove-agent {
+            background-color: transparent;
+            color: #dc2626;
+            border: 1px solid #fca5a5;
+            border-radius: 3px;
+            padding: 1px 4px;
+            font-size: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-right: 6px;
+            line-height: 1;
+        }
+        .btn-remove-agent:hover {
+            background-color: #dc2626;
+            color: #ffffff;
+            border-color: #dc2626;
+        }
+
+        tr:nth-child(even) td:not(.text-left) { background-color: #fafafa; }
+        tr:nth-child(odd) td:not(.text-left) { background-color: #ffffff; }
+        td:nth-child(n+2) { font-variant-numeric: tabular-nums; }
+
+        .table-handled-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .table-hourly-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 3px;
+            justify-content: flex-start;
+            max-width: 440px;
+        }
+        .hour-pill {
+            font-size: 10.5px;
+            padding: 1px 5px;
+            border-radius: 3px;
+            background-color: #f4f4f5;
+            border: 1px solid #d4d4d8;
+            color: #3f3f46;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+        .hour-pill b { color: #09090b; }
+        .hour-pill.pill-early { background-color: #27272a; border-color: #27272a; color: #ffffff; }
+        .hour-pill.pill-early b { color: #ffffff; }
+        .hour-pill.pill-ot { background-color: #fff7ed; border-color: #fdba74; color: #9a3412; }
+        .hour-pill.pill-away { background-color: #fef3c7; border-color: #f59e0b; color: #92400e; font-weight: 700; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="control-panel">
+        <div class="panel-header">
+            <h1><span class="title-dot"></span> AGENT MONITORING SYSTEM</h1>
+            <div class="tz-chip" id="tzBanner">PHT (UTC+8) · +15h Offset · 0-ticket shift hrs = 1h Away</div>
+        </div>
+        
+        <div class="controls-row">
+            <div class="form-group">
+                <label>1. Open Tickets CSV</label>
+                <div class="drop-zone" id="dropZoneOpen">
+                    <div class="drop-zone-text" id="labelOpen">Drop CSV or <span>browse</span></div>
+                    <input type="file" id="openFile" accept=".csv">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>2. Cool Off CSV</label>
+                <div class="drop-zone" id="dropZoneCooloff">
+                    <div class="drop-zone-text" id="labelCooloff">Drop CSV or <span>browse</span></div>
+                    <input type="file" id="cooloffFile" accept=".csv">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>3. Disputed CSV</label>
+                <div class="drop-zone" id="dropZoneDisputed">
+                    <div class="drop-zone-text" id="labelDisputed">Drop CSV or <span>browse</span></div>
+                    <input type="file" id="disputedFile" accept=".csv">
+                </div>
+            </div>
+        </div>
+
+        <div class="params-row">
+            <div class="form-group">
+                <label for="filterDay">Shift Start Day (PHT)</label>
+                <input type="number" id="filterDay" min="1" max="31" value="" placeholder="Day (1–31)">
+            </div>
+            <div class="form-group">
+                <label for="targetQuota">Target Quota</label>
+                <input type="number" id="targetQuota" value="300">
+            </div>
+            <div class="form-group">
+                <label for="idleThresholdMins">Away Gap (Mins)</label>
+                <input type="number" id="idleThresholdMins" min="1" max="480" value="15" onchange="if(lastResults.length) processCSVs();">
+            </div>
+            <div class="form-group">
+                <label for="phtOffsetHours">CSV → PHT Offset</label>
+                <select id="phtOffsetHours" onchange="updateTzBanner(); if(lastResults.length) processCSVs();">
+                    <option value="15" selected>+15h (UTC-7 / PDT / MST → PHT)</option>
+                    <option value="16">+16h (UTC-8 / PST → PHT)</option>
+                    <option value="0">+0h (Already PHT)</option>
+                </select>
+            </div>
+            <button class="btn-process" onclick="processCSVs()">Process Data</button>
+        </div>
+    </div>
+
+    <div id="output"></div>
+</div>
+
+<script>
+let lastResults = []; 
+let currentScheduleFilter = 'all';
+let currentViewMode = 'card';
+let excludedCSR1Agents = new Set();
+
+function updateTzBanner() {
+    const offset = parseInt(document.getElementById('phtOffsetHours').value, 10);
+    const banner = document.getElementById('tzBanner');
+    if (offset === 15) {
+        banner.textContent = 'PHT (UTC+8) · +15h Offset · 0-ticket shift hrs = 1h Away';
+    } else if (offset === 16) {
+        banner.textContent = 'PHT (UTC+8) · +16h Offset (PST) · 0-ticket shift hrs = 1h Away';
+    } else {
+        banner.textContent = 'PHT (UTC+8) · +0h Offset · 0-ticket shift hrs = 1h Away';
+    }
+}
+
+const AGENT_TIMES = {
+    // 6PM - 3AM
+    "Christian Antatico": "6PM - 3AM",
+    "Janevic Alolor": "6PM - 3AM",
+    "Marymay Musa": "6PM - 3AM",
+    "Hannah Mautad": "6PM - 3AM",
+    "John Turugan": "6PM - 3AM",
+    "Ausie Delima": "6PM - 3AM",
+
+    // 8PM - 5AM
+    "Miguel Angelo Geolina": "8PM - 5AM",
+    "Lloyd Propia": "8PM - 5AM",
+    "Kiffe Belenson": "8PM - 5AM",
+    "Jeussane Demoral": "8PM - 5AM",
+    "Jasmine Ceballos": "8PM - 5AM",
+    "Johas Camello": "8PM - 5AM",
+    "Laurence James Quistadio": "8PM - 5AM",
+    "Shem Justiniani": "8PM - 5AM",
+    "Honey Claire Tanutan": "8PM - 5AM",
+
+    // 10PM - 7AM
+    "Harold Makiling": "10PM - 7AM",
+    "Aljel Damalerio": "10PM - 7AM",
+    "Irene Simbajon": "10PM - 7AM",
+    "Gabrielle Abajero": "10PM - 7AM",
+    "Genevev Bantilan": "10PM - 7AM",
+    "Russeljan Nguho": "10PM - 7AM",
+    "Jenschelle Eslais": "10PM - 7AM",
+    "Jeniel Ople": "10PM - 7AM",
+    "Maria Sale": "10PM - 7AM",
+    "Daniela Jane Sulelom": "10PM - 7AM",
+    "Daisy Beronilla": "10PM - 7AM",
+    "Shaira Castillo": "10PM - 7AM",
+    "Renzelkenn Bueno": "10PM - 7AM",
+    "Erica Goloran": "10PM - 7AM",
+    "Jamaica Rosales": "10PM - 7AM",
+    "Rheamae Buscano": "10PM - 7AM",
+    "Saimor Panganiban": "10PM - 7AM",
+
+    // 12AM - 9AM
+    "Siti Quituar": "12AM - 9AM",
+    "Hazel Versuela": "12AM - 9AM",
+    "Jovir Domingo": "12AM - 9AM",
+    "Jevelyn Jamero": "12AM - 9AM",
+    "Chaira Wata": "12AM - 9AM",
+    "Donna Cristobal": "12AM - 9AM",
+
+    // 2AM - 11AM
+    "Kate Maglasang": "2AM - 11AM",
+    "Mark Ycong": "2AM - 11AM",
+    "Jenamie Sagetarios": "2AM - 11AM",
+    "Melvin De Jesus": "2AM - 11AM",
+    "Eron Casuyac": "2AM - 11AM"
+};
+
+const SHIFT_WINDOWS = {
+    "6PM - 3AM":  { start: 18, end: 27 },
+    "8PM - 5AM":  { start: 20, end: 29 },
+    "10PM - 7AM": { start: 22, end: 31 },
+    "12AM - 9AM": { start: 24, end: 33 },
+    "2AM - 11AM": { start: 26, end: 35 }
+};
+
+function formatHour12(relHour) {
+    let h = ((relHour % 24) + 24) % 24;
+    if (h === 0) return "12AM";
+    if (h < 12) return h + "AM";
+    if (h === 12) return "12PM";
+    return (h - 12) + "PM";
+}
+
+function formatHourRangeLabel(relHour) {
+    return formatHour12(relHour) + " - " + formatHour12(relHour + 1);
+}
+
+function formatClock12FromWallMs(phtWallMs) {
+    const d = new Date(phtWallMs);
+    let h24 = d.getUTCHours();
+    let mins = d.getUTCMinutes();
+    let ampm = h24 >= 12 ? "PM" : "AM";
+    let h12 = h24 % 12;
+    if (h12 === 0) h12 = 12;
+    let mStr = mins < 10 ? "0" + mins : "" + mins;
+    return h12 + ":" + mStr + " " + ampm;
+}
+
+function formatDurationHuman(totalMins) {
+    if (totalMins < 60) {
+        return totalMins + "m";
+    }
+    let hrs = Math.floor(totalMins / 60);
+    let remMins = totalMins % 60;
+    return remMins > 0 ? (hrs + "h " + remMins + "m") : (hrs + "h");
+}
+
+function getCurrentRelShiftHourForDay(targetShiftDay) {
+    const nowPhtWallMs = Date.now() + (8 * 3600 * 1000);
+    const nowD = new Date(nowPhtWallMs);
+    const nowH24 = nowD.getUTCHours();
+    const nowRelHour = nowH24 < 14 ? nowH24 + 24 : nowH24;
+
+    let anchor = new Date(nowPhtWallMs);
+    if (nowH24 < 14) anchor.setUTCDate(anchor.getUTCDate() - 1);
+    const anchorDay = anchor.getUTCDate();
+
+    if (anchorDay === targetShiftDay) {
+        return nowRelHour;
+    }
+    const diffDays = (anchorDay - targetShiftDay + 31) % 31;
+    if (diffDays > 0 && diffDays < 15) {
+        return 999;
+    }
+    return -1;
+}
+
+function computeAwayGaps(eventsList, thresholdMins) {
+    if (!eventsList || eventsList.length < 2) {
+        return { gapsByHour: {}, gapMinsTotal: 0, gapCount: 0, allGaps: [] };
+    }
+
+    const sorted = [...eventsList].sort((a, b) => a.phtWallMs - b.phtWallMs);
+    let gapsByHour = {};
+    let allGaps = [];
+    let gapMinsTotal = 0;
+
+    for (let i = 1; i < sorted.length; i++) {
+        const prev = sorted[i - 1];
+        const curr = sorted[i];
+        const diffMins = Math.round((curr.phtWallMs - prev.phtWallMs) / 60000);
+
+        if (diffMins >= thresholdMins) {
+            gapMinsTotal += diffMins;
+            const gapObj = {
+                durationMins: diffMins,
+                durationText: formatDurationHuman(diffMins),
+                fromClock: formatClock12FromWallMs(prev.phtWallMs),
+                toClock: formatClock12FromWallMs(curr.phtWallMs),
+                resumedHour: curr.relShiftHour
+            };
+            allGaps.push(gapObj);
+            if (!gapsByHour[curr.relShiftHour]) {
+                gapsByHour[curr.relShiftHour] = [];
+            }
+            gapsByHour[curr.relShiftHour].push(gapObj);
+        }
+    }
+
+    return {
+        gapsByHour,
+        gapMinsTotal,
+        gapCount: allGaps.length,
+        allGaps
+    };
+}
+
+function buildAgentHourlySlots(shiftStr, hourlyCountsMap, gapsByHour, currentRelHour, latestDataRelHour) {
+    const win = SHIFT_WINDOWS[shiftStr] || { start: 18, end: 27 };
+    let minSlot = win.start;
+    let maxSlot = win.end - 1;
+
+    const workedHours = Object.keys(hourlyCountsMap).map(Number);
+    const gapHours = Object.keys(gapsByHour || {}).map(Number);
+    const allActivityHours = [...new Set([...workedHours, ...gapHours])];
+
+    const earlyHours = allActivityHours.filter(h => h < win.start).sort((a, b) => a - b);
+    const otHours = allActivityHours.filter(h => h >= win.end).sort((a, b) => a - b);
+
+    let minHourToRender = earlyHours.length > 0 ? Math.min(...earlyHours) : minSlot;
+    let maxHourToRender = otHours.length > 0 ? Math.max(...otHours) : maxSlot;
+
+    const effectiveNowRelHour = Math.max(currentRelHour, latestDataRelHour);
+
+    let slots = [];
+    let zeroHourAwayMins = 0;
+    let awayHoursList = [];
+
+    for (let h = minHourToRender; h <= maxHourToRender; h++) {
+        let count = hourlyCountsMap[h] || 0;
+        let hourGaps = (gapsByHour && gapsByHour[h]) ? gapsByHour[h] : [];
+        let type = "regular";
+        let awayHour = false;
+
+        if (h < win.start) {
+            type = "early";
+        } else if (h >= win.end) {
+            type = "ot";
+        } else if (count === 0 && h <= effectiveNowRelHour) {
+            awayHour = true;
+            zeroHourAwayMins += 60;
+            awayHoursList.push({
+                relHour: h,
+                label: formatHourRangeLabel(h),
+                durationMins: 60,
+                durationText: "1h"
+            });
+        }
+
+        if (type !== "regular" && count === 0 && hourGaps.length === 0) {
+            continue;
+        }
+
+        slots.push({
+            relHour: h,
+            label: formatHourRangeLabel(h),
+            count: count,
+            type: type,
+            awayHour: awayHour,
+            gaps: hourGaps
+        });
+    }
+
+    return {
+        slots,
+        zeroHourAwayMins,
+        awayHoursList
+    };
+}
+
+// Master Chronological Order (6PM -> 8PM -> 10PM -> 12AM -> 2AM)
+const MASTER_SHIFT_ORDER = [
+    // 6PM - 3AM
+    "Christian Antatico", "Janevic Alolor", "Marymay Musa", "Hannah Mautad", "John Turugan", "Ausie Delima",
+    // 8PM - 5AM
+    "Miguel Angelo Geolina", "Lloyd Propia", "Kiffe Belenson", "Jeussane Demoral", "Jasmine Ceballos",
+    "Johas Camello", "Laurence James Quistadio", "Shem Justiniani", "Honey Claire Tanutan",
+    // 10PM - 7AM
+    "Harold Makiling", "Aljel Damalerio", "Irene Simbajon", "Gabrielle Abajero", "Genevev Bantilan", "Russeljan Nguho",
+    "Jenschelle Eslais", "Jeniel Ople", "Maria Sale", "Daniela Jane Sulelom", "Daisy Beronilla",
+    "Shaira Castillo", "Renzelkenn Bueno", "Erica Goloran", "Jamaica Rosales", "Rheamae Buscano", "Saimor Panganiban",
+    // 12AM - 9AM
+    "Siti Quituar", "Hazel Versuela", "Jovir Domingo", "Jevelyn Jamero", "Chaira Wata", "Donna Cristobal",
+    // 2AM - 11AM
+    "Kate Maglasang", "Mark Ycong", "Jenamie Sagetarios", "Melvin De Jesus", "Eron Casuyac"
+];
+
+const ROSTER = [...MASTER_SHIFT_ORDER];
+
+const LIVE_AGENTS = [
+    "Saimor Panganiban", "Siti Quituar", "Hazel Versuela", "Jovir Domingo", "Jevelyn Jamero", "Chaira Wata",
+    "Donna Cristobal", "Kate Maglasang", "Mark Ycong", "Jenamie Sagetarios", "Melvin De Jesus", "Eron Casuyac"
+];
+
+const FRI_SAT_AGENTS = [
+    "Christian Antatico", "Janevic Alolor", "Marymay Musa", "Hannah Mautad", "Ausie Delima",
+    "Lloyd Propia", "Kiffe Belenson", "Jeussane Demoral", "Johas Camello", "Laurence James Quistadio",
+    "Aljel Damalerio", "Irene Simbajon", "Gabrielle Abajero", "Genevev Bantilan", "Russeljan Nguho", "Jenschelle Eslais"
+];
+
+const SUN_MON_AGENTS = [
+    "John Turugan", "Miguel Angelo Geolina", "Jasmine Ceballos", "Shem Justiniani", "Honey Claire Tanutan",
+    "Harold Makiling", "Jeniel Ople", "Maria Sale", "Daniela Jane Sulelom", "Daisy Beronilla",
+    "Shaira Castillo", "Renzelkenn Bueno", "Erica Goloran", "Jamaica Rosales", "Rheamae Buscano"
+];
+
+const EXCLUDED = []; 
+
+function sortByShiftTime(a, b) {
+    let indexA = MASTER_SHIFT_ORDER.indexOf(a.agent);
+    let indexB = MASTER_SHIFT_ORDER.indexOf(b.agent);
+
+    if (indexA !== -1 && indexB !== -1) return indexA - indexB;
+    if (indexA !== -1) return -1;
+    if (indexB !== -1) return 1;
+    return b.disp - a.disp;
+}
+
+function removeCSR1Agent(agentName) {
+    excludedCSR1Agents.add(agentName);
+    if (lastResults.length > 0) renderViews(lastResults);
+}
+
+function restoreAllCSR1Agents() {
+    excludedCSR1Agents.clear();
+    if (lastResults.length > 0) renderViews(lastResults);
+}
+
+function copyTicketId(el, ticketId) {
+    if (!ticketId || ticketId === 'No Productivity') return;
+    navigator.clipboard.writeText(ticketId).then(() => {
+        const orig = el.textContent;
+        el.textContent = "✓ " + ticketId;
+        setTimeout(() => { el.textContent = orig; }, 1400);
+    });
+}
+
+function setupDropZone(zoneId, inputId, labelId) {
+    const dropZone = document.getElementById(zoneId);
+    const input = document.getElementById(inputId);
+    const label = document.getElementById(labelId);
+
+    dropZone.addEventListener('click', () => input.click());
+
+    input.addEventListener('change', () => {
+        if (input.files.length) {
+            label.innerHTML = "<span>" + input.files[0].name + "</span>";
+        }
+    });
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+        dropZone.addEventListener(eventName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropZone.classList.add('dragover');
+        }, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dropZone.classList.remove('dragover');
+        }, false);
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+
+        if (files.length) {
+            if (files[0].name.endsWith('.csv')) {
+                input.files = files;
+                label.innerHTML = "<span>" + files[0].name + "</span>";
+            } else {
+                alert("Please drop a valid .csv file!");
+            }
+        }
+    });
+}
+
+setupDropZone('dropZoneOpen', 'openFile', 'labelOpen');
+setupDropZone('dropZoneCooloff', 'cooloffFile', 'labelCooloff');
+setupDropZone('dropZoneDisputed', 'disputedFile', 'labelDisputed');
+
+function parseCSV(file) {
+    return new Promise((resolve) => {
+        if (!file) return resolve([]);
+        Papa.parse(file, {
+            header: true,
+            skipEmptyLines: true,
+            transformHeader: h => h.trim().toLowerCase(),
+            complete: results => resolve(results.data)
+        });
+    });
+}
+
+function getVal(row, possibleKeys) {
+    for (let key of possibleKeys) {
+        if (row[key] !== undefined && row[key] !== null) {
+            let val = row[key].toString().trim();
+            if (val !== "" && val !== "'-" && val !== "-" && val.toLowerCase() !== "null") {
+                return val;
+            }
+        }
+    }
+    return "";
+}
+
+function convertCSVTimestampToPHT(dateStr, offsetHours) {
+    if (!dateStr || dateStr === "'-" || dateStr === "-") return null;
+    let cleanStr = dateStr.trim();
+
+    let year, month, day, hour = 0, min = 0, sec = 0;
+    let matched = false;
+
+    let isoMatch = cleanStr.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM|am|pm)?)?/);
+    if (isoMatch) {
+        year = parseInt(isoMatch[1], 10);
+        month = parseInt(isoMatch[2], 10);
+        day = parseInt(isoMatch[3], 10);
+        if (isoMatch[4] !== undefined) {
+            hour = parseInt(isoMatch[4], 10);
+            min = parseInt(isoMatch[5], 10);
+            sec = isoMatch[6] ? parseInt(isoMatch[6], 10) : 0;
+            let ampm = isoMatch[7] ? isoMatch[7].toUpperCase() : null;
+            if (ampm === "PM" && hour < 12) hour += 12;
+            if (ampm === "AM" && hour === 12) hour = 0;
+        }
+        matched = true;
+    } else {
+        let usMatch = cleanStr.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM|am|pm)?)?/);
+        if (usMatch) {
+            month = parseInt(usMatch[1], 10);
+            day = parseInt(usMatch[2], 10);
+            year = parseInt(usMatch[3], 10);
+            if (usMatch[4] !== undefined) {
+                hour = parseInt(usMatch[4], 10);
+                min = parseInt(usMatch[5], 10);
+                sec = usMatch[6] ? parseInt(usMatch[6], 10) : 0;
+                let ampm = usMatch[7] ? usMatch[7].toUpperCase() : null;
+                if (ampm === "PM" && hour < 12) hour += 12;
+                if (ampm === "AM" && hour === 12) hour = 0;
+            }
+            matched = true;
+        }
+    }
+
+    let phtWallMs;
+    if (matched) {
+        let rawWallMs = Date.UTC(year, month - 1, day, hour, min, sec);
+        phtWallMs = rawWallMs + (offsetHours * 3600 * 1000);
+    } else {
+        let fallbackMs = Date.parse(cleanStr);
+        if (isNaN(fallbackMs)) return null;
+        phtWallMs = fallbackMs + (offsetHours * 3600 * 1000);
+    }
+
+    const phtDate = new Date(phtWallMs);
+
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    let pYear = phtDate.getUTCFullYear();
+    let pMonStr = months[phtDate.getUTCMonth()];
+    let pDay = phtDate.getUTCDate();
+    let pHour24 = phtDate.getUTCHours();
+    let pMin = phtDate.getUTCMinutes();
+
+    let ampm = pHour24 >= 12 ? "PM" : "AM";
+    let pHour12 = pHour24 % 12;
+    if (pHour12 === 0) pHour12 = 12;
+    let pMinStr = pMin < 10 ? "0" + pMin : "" + pMin;
+
+    let formattedPHT = pMonStr + " " + pDay + ", " + pYear + ", " + pHour12 + ":" + pMinStr + " " + ampm + " PHT";
+    let compactPHT = pMonStr + " " + pDay + ", " + pHour12 + ":" + pMinStr + " " + ampm + " PHT";
+
+    let shiftAnchorDate = new Date(phtWallMs);
+    let relShiftHour = pHour24;
+    if (pHour24 < 14) {
+        shiftAnchorDate.setUTCDate(shiftAnchorDate.getUTCDate() - 1);
+        relShiftHour = pHour24 + 24;
+    }
+    let shiftDayPHT = shiftAnchorDate.getUTCDate();
+
+    return {
+        phtWallMs,
+        formattedPHT,
+        compactPHT,
+        shiftDayPHT,
+        relShiftHour
+    };
+}
+
+async function processCSVs() {
+    const openFile = document.getElementById('openFile').files[0];
+    const cooloffFile = document.getElementById('cooloffFile').files[0];
+    const disputedFile = document.getElementById('disputedFile').files[0];
+    const filterDayInput = document.getElementById('filterDay').value;
+    const quota = parseInt(document.getElementById('targetQuota').value) || 300;
+    const idleThresholdMins = Math.max(1, parseInt(document.getElementById('idleThresholdMins').value, 10) || 15);
+    let offsetHours = parseInt(document.getElementById('phtOffsetHours').value, 10);
+
+    if (!filterDayInput) {
+        alert("Please specify the PHT Shift Start Day of the Month (1-31).");
+        return;
+    }
+    const targetShiftDay = parseInt(filterDayInput, 10);
+
+    const [openData, cooloffData, disputedData] = await Promise.all([
+        parseCSV(openFile),
+        parseCSV(cooloffFile),
+        parseCSV(disputedFile)
+    ]);
+
+    const agentKeys = [
+        "assignee", "agent", "name", "assignee name", "solved by", 
+        "agent name", "user", "submitter", "updater", "assignee_name", "agent_name"
+    ];
+
+    const idKeys = [
+        "id", "ticket id", "ticket_id", "ticket #", "ticket number", "number", "ticket"
+    ];
+    
+    const solvedTimeKeys = [
+        "solved", "solved at", "solved_at",
+        "assignee updated", "updated", "updated at", "updated_at", "last updated",
+        "queried at", "queried_at",
+        "timestamp", "date", "requested", "created at", "created date", "created", "created_at"
+    ];
+
+    const statusKeys = [
+        "ticket status", "status", "state", "ticket_status"
+    ];
+
+    if (offsetHours === 16 && disputedData.length > 0) {
+        const nowPhtWallMs = Date.now() + (8 * 3600 * 1000);
+        let maxConvertedWallMs = -Infinity;
+        disputedData.forEach(r => {
+            let rawT = getVal(r, solvedTimeKeys);
+            let conv = convertCSVTimestampToPHT(rawT, 16);
+            if (conv && conv.phtWallMs > maxConvertedWallMs) {
+                maxConvertedWallMs = conv.phtWallMs;
+            }
+        });
+        if (maxConvertedWallMs > nowPhtWallMs + (20 * 60 * 1000) && (maxConvertedWallMs - nowPhtWallMs) < (24 * 3600 * 1000)) {
+            offsetHours = 15;
+            document.getElementById('phtOffsetHours').value = "15";
+            updateTzBanner();
+        }
+    }
+
+    let activeAgents = ROSTER.filter(agent => !EXCLUDED.includes(agent));
+
+    let metrics = {};
+    activeAgents.forEach(agent => {
+        metrics[agent] = { 
+            open: 0, 
+            cooloff: 0, 
+            disputed: 0, 
+            lastTicketId: "No Productivity",
+            lastTicketWallMs: -Infinity,
+            lastTicketTimePHT: "",
+            lastTicketTimeCompact: "",
+            hourlyCounts: {},
+            handledEvents: []
+        };
+    });
+
+    openData.forEach(row => {
+        let agent = getVal(row, agentKeys);
+        let status = getVal(row, statusKeys);
+
+        let matchedAgent = activeAgents.find(a => a.toLowerCase() === agent.toLowerCase());
+        if (matchedAgent && (status.toLowerCase() === "open" || status === "")) {
+            metrics[matchedAgent].open++;
+        }
+    });
+
+    cooloffData.forEach(row => {
+        let agent = getVal(row, agentKeys);
+        let status = getVal(row, statusKeys);
+
+        let matchedAgent = activeAgents.find(a => a.toLowerCase() === agent.toLowerCase());
+        if (matchedAgent && (status.toLowerCase() === "cool off" || status.toLowerCase() === "cooloff" || status === "")) {
+            metrics[matchedAgent].cooloff++;
+        }
+    });
+
+    const validDisputeStatuses = ['successful', 'unsuccessful', 'denied', 'already refunded', 'cool off', 'escalated', 'closed', 'solved'];
+    let latestDataRelHourForTargetDay = -1;
+
+    disputedData.forEach(row => {
+        let agent = getVal(row, agentKeys);
+        let rawCsvTime = getVal(row, solvedTimeKeys);
+        let status = getVal(row, statusKeys).toLowerCase();
+        let ticketId = getVal(row, idKeys);
+
+        let matchedAgent = activeAgents.find(a => a.toLowerCase() === agent.toLowerCase());
+        
+        if (matchedAgent) {
+            const isValidStatus = status === "" || validDisputeStatuses.includes(status);
+            if (!isValidStatus) return;
+
+            const converted = convertCSVTimestampToPHT(rawCsvTime, offsetHours);
+            if (converted && converted.shiftDayPHT === targetShiftDay) {
+                metrics[matchedAgent].disputed++;
+
+                let hBucket = converted.relShiftHour;
+                if (hBucket > latestDataRelHourForTargetDay) {
+                    latestDataRelHourForTargetDay = hBucket;
+                }
+                metrics[matchedAgent].hourlyCounts[hBucket] = (metrics[matchedAgent].hourlyCounts[hBucket] || 0) + 1;
+
+                let cleanId = ticketId ? ticketId.replace(/^#/, '') : "Handled";
+                metrics[matchedAgent].handledEvents.push({
+                    ticketId: cleanId,
+                    phtWallMs: converted.phtWallMs,
+                    relShiftHour: hBucket
+                });
+
+                if (converted.phtWallMs >= metrics[matchedAgent].lastTicketWallMs) {
+                    metrics[matchedAgent].lastTicketWallMs = converted.phtWallMs;
+                    metrics[matchedAgent].lastTicketId = cleanId;
+                    metrics[matchedAgent].lastTicketTimePHT = converted.formattedPHT;
+                    metrics[matchedAgent].lastTicketTimeCompact = converted.compactPHT;
+                }
+            }
+        }
+    });
+
+    const currentRelShiftHour = getCurrentRelShiftHourForDay(targetShiftDay);
+
+    lastResults = activeAgents.map(agent => {
+        let shiftStr = AGENT_TIMES[agent] || "6PM - 3AM";
+        let open = metrics[agent].open;
+        let cool = metrics[agent].cooloff;
+        let disp = metrics[agent].disputed;
+        let agentsTicket = open + disp;
+        let totalProcessed = open + cool + disp;
+        let needed = quota - totalProcessed;
+
+        let lastTicketId = disp > 0 ? metrics[agent].lastTicketId : "No Productivity";
+        let lastHandledTime = disp > 0 ? metrics[agent].lastTicketTimePHT : "";
+        let lastHandledCompact = disp > 0 ? metrics[agent].lastTicketTimeCompact : "";
+        let awayInfo = computeAwayGaps(metrics[agent].handledEvents, idleThresholdMins);
+        let slotResult = buildAgentHourlySlots(
+            shiftStr,
+            metrics[agent].hourlyCounts,
+            awayInfo.gapsByHour,
+            currentRelShiftHour,
+            latestDataRelHourForTargetDay
+        );
+
+        let totalAwayMins = awayInfo.gapMinsTotal + slotResult.zeroHourAwayMins;
+
+        return {
+            agent,
+            shiftTime: shiftStr,
+            open,
+            cool,
+            disp,
+            agentsTicket,
+            needed,
+            totalProcessed,
+            lastTicketId,
+            lastHandledTime,
+            lastHandledCompact,
+            hourlySlots: slotResult.slots,
+            totalAwayMins,
+            totalAwayText: totalAwayMins > 0 ? formatDurationHuman(totalAwayMins) : "0m",
+            awayGaps: awayInfo.allGaps,
+            awayHoursList: slotResult.awayHoursList
+        };
+    });
+
+    renderViews(lastResults);
+}
+
+function setScheduleFilter(filterType) {
+    currentScheduleFilter = filterType;
+    if (lastResults.length > 0) renderViews(lastResults);
+}
+
+function setViewMode(mode) {
+    currentViewMode = mode;
+    if (lastResults.length > 0) renderViews(lastResults);
+}
+
+function getSortedPrimaryAgents(data, filterType) {
+    let primaryData = data.filter(r => !excludedCSR1Agents.has(r.agent));
+
+    if (filterType === 'liveagents') {
+        primaryData = primaryData.filter(r => LIVE_AGENTS.includes(r.agent));
+    } else if (filterType === 'otheragents') {
+        primaryData = primaryData.filter(r => !LIVE_AGENTS.includes(r.agent));
+    } else if (filterType === 'frisat') {
+        primaryData = primaryData.filter(r => FRI_SAT_AGENTS.includes(r.agent) && !LIVE_AGENTS.includes(r.agent));
+    } else if (filterType === 'sunmon') {
+        primaryData = primaryData.filter(r => SUN_MON_AGENTS.includes(r.agent) && !LIVE_AGENTS.includes(r.agent));
+    } else {
+        primaryData = primaryData.filter(r => !LIVE_AGENTS.includes(r.agent));
+    }
+
+    return primaryData.sort(sortByShiftTime);
+}
+
+function exportForTampermonkey() {
+    const primaryData = getSortedPrimaryAgents(lastResults, currentScheduleFilter);
+
+    let queue = primaryData
+        .filter(r => r.needed > 0)
+        .map(r => ({ agent: r.agent, count: r.needed }));
+
+    for (let i = queue.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [queue[i], queue[j]] = [queue[j], queue[i]];
+    }
+
+    const dayVal = document.getElementById('filterDay').value || 'export';
+    const blob = new Blob([JSON.stringify(queue, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = "agent_assignment_queue_" + currentScheduleFilter + "_day_" + dayVal + "_randomized.json";
+    a.click();
+    URL.revokeObjectURL(url);
+}
+
+async function copyViewImageToClipboard() {
+    const btn = document.getElementById('copyImgBtnMain');
+    
+    const targetElement = currentViewMode === 'list' 
+        ? document.getElementById('primaryTable') 
+        : document.getElementById('primaryGrid');
+
+    if (!targetElement || lastResults.length === 0) {
+        alert("No view data available to copy!");
+        return;
+    }
+
+    const defaultLabel = currentViewMode === 'list' ? "📷 Copy Table" : "📷 Copy Cards";
+
+    try {
+        btn.textContent = "⏳ Copying...";
+
+        const canvas = await html2canvas(targetElement, {
+            scale: 2,
+            backgroundColor: currentViewMode === 'list' ? '#ffffff' : '#000000',
+            logging: false,
+            useCORS: true
+        });
+
+        canvas.toBlob(async (blob) => {
+            if (!blob) {
+                alert("Failed to render image blob.");
+                btn.textContent = defaultLabel;
+                return;
+            }
+
+            await navigator.clipboard.write([
+                new ClipboardItem({ 'image/png': blob })
+            ]);
+
+            btn.textContent = "✅ Copied!";
+            setTimeout(() => { btn.textContent = defaultLabel; }, 2500);
+
+        }, 'image/png');
+
+    } catch (err) {
+        console.error("Clipboard image copy failed:", err);
+        alert("Unable to copy image directly to clipboard!");
+        btn.textContent = defaultLabel;
+    }
+}
+
+async function copyLeftoverTicketsToClipboard() {
+    const btn = document.getElementById('copyLeftoverBtn');
+    
+    const targetElement = currentViewMode === 'list' 
+        ? document.getElementById('primaryTable') 
+        : document.getElementById('primaryGrid');
+
+    if (!targetElement || lastResults.length === 0) {
+        alert("No view data available to copy!");
+        return;
+    }
+
+    try {
+        btn.textContent = "⏳ Copying...";
+
+        const canvas = await html2canvas(targetElement, {
+            scale: 2,
+            backgroundColor: currentViewMode === 'list' ? '#ffffff' : '#000000',
+            logging: false,
+            useCORS: true,
+            onclone: (clonedDoc) => {
+                const clonedTable = clonedDoc.getElementById('primaryTable');
+                if (clonedTable) {
+                    clonedTable.style.width = 'auto';
+                    clonedTable.style.minWidth = '420px';
+                }
+                clonedDoc.querySelectorAll('.lastid-col, .disputed-col, .agentsticket-col, .hourly-col, .last-handled-bar, .disputed-stat, .agentsticket-stat, .hourly-section').forEach(el => {
+                    el.style.display = 'none';
+                });
+                clonedDoc.querySelectorAll('.kpi-strip').forEach(el => {
+                    el.style.gridTemplateColumns = '1fr';
+                    el.style.borderBottom = 'none';
+                });
+                clonedDoc.querySelectorAll('.open-stat').forEach(el => {
+                    el.style.borderRight = 'none';
+                });
+            }
+        });
+
+        canvas.toBlob(async (blob) => {
+            if (!blob) {
+                alert("Failed to render image blob.");
+                btn.textContent = "📋 Leftover";
+                return;
+            }
+
+            await navigator.clipboard.write([
+                new ClipboardItem({ 'image/png': blob })
+            ]);
+
+            btn.textContent = "✅ Copied!";
+            setTimeout(() => { btn.textContent = "📋 Leftover"; }, 2500);
+
+        }, 'image/png');
+
+    } catch (err) {
+        console.error("Clipboard leftover tickets copy failed:", err);
+        alert("Unable to copy image directly to clipboard!");
+        btn.textContent = "📋 Leftover";
+    }
+}
+
+async function copySingleCardImage(btnElement, cardId) {
+    const card = document.getElementById(cardId);
+    if (!card) return;
+
+    const originalText = btnElement.textContent;
+
+    try {
+        btnElement.textContent = "⏳";
+
+        const canvas = await html2canvas(card, {
+            scale: 2,
+            backgroundColor: '#ffffff',
+            logging: false,
+            useCORS: true
+        });
+
+        canvas.toBlob(async (blob) => {
+            if (!blob) {
+                alert("Failed to render card image blob.");
+                btnElement.textContent = originalText;
+                return;
+            }
+
+            await navigator.clipboard.write([
+                new ClipboardItem({ 'image/png': blob })
+            ]);
+
+            btnElement.textContent = "✓";
+            setTimeout(() => { btnElement.textContent = originalText; }, 2000);
+
+        }, 'image/png');
+
+    } catch (err) {
+        console.error("Card image copy failed:", err);
+        alert("Unable to copy card image to clipboard!");
+        btnElement.textContent = originalText;
+    }
+}
+
+function formatTableLastHandled(lastTicketId, lastHandledTime) {
+    if (!lastTicketId || lastTicketId === "No Productivity") {
+        return '<span class="no-prod-badge">No Productivity</span>';
+    }
+    let idBadge = '<span class="ticket-id-badge" onclick="copyTicketId(this, \'' + lastTicketId + '\')" title="Click to copy ID">#' + lastTicketId + '</span>';
+    let timeBadge = lastHandledTime ? '<span class="handled-time-badge">' + lastHandledTime + '</span>' : '';
+    return '<div class="table-handled-wrap">' + idBadge + timeBadge + '</div>';
+}
+
+function formatCardHourlyHTML(hourlySlots, totalAwayMins, totalAwayText) {
+    let blocksHtml = '';
+    hourlySlots.forEach(slot => {
+        let rowClass = 'hourly-row';
+        let tagHtml = '';
+
+        if (slot.type === 'early') {
+            rowClass += ' early-hour';
+            tagHtml = '<span class="tag-mini tag-early">Early</span>';
+        } else if (slot.type === 'ot') {
+            rowClass += ' ot-hour';
+            tagHtml = '<span class="tag-mini tag-ot">OT</span>';
+        } else if (slot.awayHour) {
+            rowClass += ' away-hour';
+            tagHtml = '<span class="tag-mini tag-away-hr">Away 1h</span>';
+        } else if (slot.count > 0) {
+            rowClass += ' active-hour';
+        } else {
+            rowClass += ' zero-hour';
+        }
+
+        let gapsHtml = '';
+        if (slot.gaps && slot.gaps.length > 0) {
+            gapsHtml = slot.gaps.map(g => {
+                let gapCls = g.durationMins >= 30 ? 'away-gap-note long-gap' : 'away-gap-note';
+                return '<div class="' + gapCls + '">' +
+                    '<span>⏸ Away <b>' + g.durationText + '</b> (' + g.fromClock + ' → ' + g.toClock + ')</span>' +
+                    '<span>Back ' + g.toClock + '</span>' +
+                '</div>';
+            }).join('');
+        }
+
+        blocksHtml += '' +
+            '<div class="hourly-block">' +
+                '<div class="' + rowClass + '">' +
+                    '<span class="hourly-time-label">' + slot.label + tagHtml + '</span>' +
+                    '<span class="hourly-count">' + slot.count + '</span>' +
+                '</div>' +
+                gapsHtml +
+            '</div>';
+    });
+
+    let awayPill = totalAwayMins > 0
+        ? '<span class="away-summary-pill">⏸ Away: ' + totalAwayText + '</span>'
+        : '<span class="away-summary-pill clean">No Away</span>';
+
+    return '' +
+        '<div class="hourly-section">' +
+            '<div class="hourly-header">' +
+                '<span>Hourly (PHT)</span>' +
+                awayPill +
+                '<span>Qty</span>' +
+            '</div>' +
+            '<div class="hourly-list">' + blocksHtml + '</div>' +
+        '</div>';
+}
+
+function formatTableHourlyHTML(hourlySlots, awayGaps) {
+    let pills = [];
+
+    hourlySlots.forEach(s => {
+        if (s.count > 0) {
+            let cls = 'hour-pill';
+            let prefix = '';
+            if (s.type === 'early') { cls += ' pill-early'; prefix = '[Early] '; }
+            if (s.type === 'ot') { cls += ' pill-ot'; prefix = '[OT] '; }
+            pills.push('<span class="' + cls + '">' + prefix + s.label + ': <b>' + s.count + '</b></span>');
+        } else if (s.awayHour) {
+            pills.push('<span class="hour-pill pill-away">⏸ ' + s.label + ': Away 1h</span>');
+        }
+    });
+
+    if (awayGaps && awayGaps.length > 0) {
+        awayGaps.forEach(g => {
+            pills.push('<span class="hour-pill pill-away">⏸ ' + g.durationText + ' (' + g.fromClock + '→' + g.toClock + ')</span>');
+        });
+    }
+
+    if (pills.length === 0) {
+        return '<span style="color:#9ca3af;">-</span>';
+    }
+    return '<div class="table-hourly-pills">' + pills.join('') + '</div>';
+}
+
+function generateTableHTML(dataList, tableId, isCSR1 = false) {
+    let html = '<table id="' + tableId + '">' +
+        '<thead>' +
+            '<tr>' +
+                '<th class="text-left">Assignee</th>' +
+                '<th>Open</th>' +
+                '<th class="lastid-col">Last Handled (PHT)</th>' +
+                '<th class="hourly-col">Hourly & Away Time (PHT)</th>' +
+                '<th class="disputed-col">Disputed</th>' +
+                '<th class="agentsticket-col">Total</th>' +
+            '</tr>' +
+        '</thead>' +
+        '<tbody>';
+
+    dataList.forEach(r => {
+        let agentsTicket = r.open + r.disp;
+
+        let removeBtn = isCSR1 
+            ? '<button data-html2canvas-ignore="true" class="btn-remove-agent" onclick="removeCSR1Agent(\'' + r.agent.replace(/'/g, "\\'") + '\')" title="Mark Absent">✕</button>' 
+            : '';
+
+        let shiftTag = r.shiftTime 
+            ? '<span class="shift-badge">' + r.shiftTime + '</span>' 
+            : '';
+
+        let ticketIdDisplay = formatTableLastHandled(r.lastTicketId, r.lastHandledTime);
+        let hourlyTableDisplay = formatTableHourlyHTML(r.hourlySlots, r.awayGaps);
+
+        html += '<tr>' +
+            '<td class="text-left">' +
+                '<div class="assignee-cell">' +
+                    '<div class="assignee-left">' + removeBtn + '<span>' + r.agent + '</span></div>' +
+                    shiftTag +
+                '</div>' +
+            '</td>' +
+            '<td><b>' + r.open + '</b></td>' +
+            '<td class="lastid-col">' + ticketIdDisplay + '</td>' +
+            '<td class="hourly-col">' + hourlyTableDisplay + '</td>' +
+            '<td class="disputed-col"><b>' + r.disp + '</b></td>' +
+            '<td class="agentsticket-col"><b>' + agentsTicket + '</b></td>' +
+        '</tr>';
+    });
+
+    html += '</tbody></table>';
+    return html;
+}
+
+function generateCardViewHTML(dataList, gridId, isCSR1 = false) {
+    let html = '<div class="card-grid" id="' + gridId + '">';
+
+    dataList.forEach((r, idx) => {
+        let agentsTicket = r.open + r.disp;
+        const cardId = gridId + '_card_' + idx;
+
+        let removeCardBtn = isCSR1 
+            ? '<button data-html2canvas-ignore="true" class="btn-card-remove" onclick="removeCSR1Agent(\'' + r.agent.replace(/'/g, "\\'") + '\')" title="Mark Absent">✕</button>' 
+            : '';
+
+        let shiftTag = r.shiftTime 
+            ? '<span class="shift-badge">' + r.shiftTime + '</span>' 
+            : '';
+
+        let lastHandledContent = '';
+        if (!r.lastTicketId || r.lastTicketId === "No Productivity") {
+            lastHandledContent = '<span class="no-prod-badge">No Productivity</span>';
+        } else {
+            lastHandledContent =
+                '<span class="ticket-id-badge" onclick="copyTicketId(this, \'' + r.lastTicketId + '\')" title="Click to copy ID">#' + r.lastTicketId + '</span>' +
+                '<span class="handled-time-badge" title="' + r.lastHandledTime + '">' + r.lastHandledCompact + '</span>';
+        }
+
+        let hourlySectionHtml = formatCardHourlyHTML(r.hourlySlots, r.totalAwayMins, r.totalAwayText);
+
+        html += '' +
+        '<div class="agent-card" id="' + cardId + '">' +
+            '<div class="card-header">' +
+                '<div class="card-title-group">' +
+                    '<h3 class="agent-name" title="' + r.agent + '">' + r.agent + '</h3>' +
+                    shiftTag +
+                '</div>' +
+                '<div class="card-header-actions">' +
+                    removeCardBtn +
+                    '<button data-html2canvas-ignore="true" class="btn-card-copy" onclick="copySingleCardImage(this, \'' + cardId + '\')" title="Copy Card Image">📷</button>' +
+                '</div>' +
+            '</div>' +
+            '<div class="kpi-strip">' +
+                '<div class="kpi-cell open-stat">' +
+                    '<span class="kpi-label">Open</span>' +
+                    '<span class="kpi-value">' + r.open + '</span>' +
+                '</div>' +
+                '<div class="kpi-cell disputed-stat">' +
+                    '<span class="kpi-label">Disputed</span>' +
+                    '<span class="kpi-value">' + r.disp + '</span>' +
+                '</div>' +
+                '<div class="kpi-cell agentsticket-stat">' +
+                    '<span class="kpi-label">Agents Ticket</span>' +
+                    '<span class="kpi-value">' + agentsTicket + '</span>' +
+                '</div>' +
+            '</div>' +
+            '<div class="last-handled-bar">' +
+                '<span class="last-handled-title">Last Handled</span>' +
+                '<div class="last-handled-right">' + lastHandledContent + '</div>' +
+            '</div>' +
+            hourlySectionHtml +
+        '</div>';
+    });
+
+    html += '</div>';
+    return html;
+}
+
+function renderViews(data) {
+    const primaryData = getSortedPrimaryAgents(data, currentScheduleFilter);
+    let copyBtnLabel = currentViewMode === 'list' ? '📷 Copy Table' : '📷 Copy Cards';
+
+    let html = '<div class="toolbar-wrap">' +
+        '<div class="filter-group">' +
+            '<button class="btn-filter ' + (currentScheduleFilter === 'all' ? 'active' : '') + '" onclick="setScheduleFilter(\'all\')">All CSR 1</button>' +
+            '<button class="btn-filter ' + (currentScheduleFilter === 'liveagents' ? 'active' : '') + '" onclick="setScheduleFilter(\'liveagents\')">Live</button>' +
+            '<button class="btn-filter ' + (currentScheduleFilter === 'otheragents' ? 'active' : '') + '" onclick="setScheduleFilter(\'otheragents\')">Other</button>' +
+            '<button class="btn-filter ' + (currentScheduleFilter === 'frisat' ? 'active' : '') + '" onclick="setScheduleFilter(\'frisat\')">Fri–Sat</button>' +
+            '<button class="btn-filter ' + (currentScheduleFilter === 'sunmon' ? 'active' : '') + '" onclick="setScheduleFilter(\'sunmon\')">Sun–Mon</button>' +
+        '</div>' +
+        '<div class="right-controls">';
+
+    if (excludedCSR1Agents.size > 0) {
+        html += '<button onclick="restoreAllCSR1Agents()" class="btn-action btn-reset-agents" data-html2canvas-ignore="true">🔄 Restore (' + excludedCSR1Agents.size + ')</button>';
+    }
+
+    html += '' +
+            '<button onclick="copyViewImageToClipboard()" id="copyImgBtnMain" class="btn-action btn-copy-img-main">' + copyBtnLabel + '</button>' +
+            '<button onclick="copyLeftoverTicketsToClipboard()" id="copyLeftoverBtn" class="btn-action btn-copy-leftover">📋 Leftover</button>' +
+            '<button onclick="exportForTampermonkey()" class="btn-action btn-export">🎲 Export JSON</button>' +
+            '<div class="view-switcher-group">' +
+                '<button class="btn-view ' + (currentViewMode === 'card' ? 'active' : '') + '" onclick="setViewMode(\'card\')">▦ Cards</button>' +
+                '<button class="btn-view ' + (currentViewMode === 'list' ? 'active' : '') + '" onclick="setViewMode(\'list\')">☰ Table</button>' +
+            '</div>' +
+        '</div>' +
+    '</div>';
+
+    let groupTitle = "CSR 1 Agents";
+    if (currentScheduleFilter === 'liveagents') groupTitle = "Live Agents";
+    if (currentScheduleFilter === 'otheragents') groupTitle = "CSR 1 Agents (Other)";
+    if (currentScheduleFilter === 'frisat') groupTitle = "CSR 1 Agents (Fri–Sat)";
+    if (currentScheduleFilter === 'sunmon') groupTitle = "CSR 1 Agents (Sun–Mon)";
+
+    html += '<div class="section-bar">' +
+        '<h2 class="table-title">' + groupTitle + '</h2>' +
+        '<span class="agent-count-pill">' + primaryData.length + ' Agents</span>' +
+    '</div>';
+
+    html += '<div id="viewRenderContainer">';
+    html += currentViewMode === 'list' 
+        ? generateTableHTML(primaryData, "primaryTable", true)
+        : generateCardViewHTML(primaryData, "primaryGrid", true);
+    html += '</div>';
+
+    document.getElementById('output').innerHTML = html;
+}
+</script>
+</body>
+</html>
