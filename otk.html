@@ -528,7 +528,6 @@ const AGENT_TIMES = {
 
     // 10PM - 7AM
     "Irene Simbajon": "10PM - 7AM",
-    "Gabrielle Abajero": "10PM - 7AM",
     "Genevev Bantilan": "10PM - 7AM",
     "Russeljan Nguho": "10PM - 7AM",
     "Jenschelle Eslais": "10PM - 7AM",
@@ -581,7 +580,6 @@ const MASTER_SHIFT_ORDER = [
 
     // 10PM - 7AM
     "Irene Simbajon",
-    "Gabrielle Abajero",
     "Genevev Bantilan",
     "Russeljan Nguho",
     "Jenschelle Eslais",
@@ -637,14 +635,12 @@ const LIVE_AGENTS = [
     "Jevelyn Jamero",
     "Chaira Wata",
     "Donna Cristobal",
-    "Kate Maglasang",
     "Mark Ycong",
-    "Jenamie Sagetarios",
     "Melvin De Jesus",
     "Eron Casuyac"
 ];
 
-// Fri - Sat Specific Ordering (Organized chronologically 6PM -> 8PM -> 10PM, Excluding Live Agents)
+// Fri - Sat Specific Ordering (Organized chronologically 6PM -> 8PM -> 10PM -> 2AM, Excluding Live Agents)
 const FRI_SAT_AGENTS = [
     "Janevic Alolor",
     "Marymay Musa",
@@ -655,9 +651,10 @@ const FRI_SAT_AGENTS = [
     "Johas Camello",
     "Laurence James Quistadio",
     "Irene Simbajon",
-    "Gabrielle Abajero",
     "Russeljan Nguho",
-    "Jenschelle Eslais"
+    "Jenschelle Eslais",
+    "Kate Maglasang",
+    "Jenamie Sagetarios"
 ];
 
 // Sun - Mon Specific Ordering (Organized chronologically 6PM -> 8PM -> 10PM, Excluding Live Agents)
@@ -677,7 +674,7 @@ const SUN_MON_AGENTS = [
     "Rheamae Buscano"
 ];
 
-// Master CSR 1 Default Order (6PM -> 8PM -> 10PM, Excluding Live Agents and Secondary Agents)
+// Master CSR 1 Default Order (Excluding Live Agents and Secondary Agents)
 const ALL_CSR1_ORDER = MASTER_SHIFT_ORDER.filter(
     agent => !LIVE_AGENTS.includes(agent) && !SECONDARY_AGENTS.includes(agent)
 );
