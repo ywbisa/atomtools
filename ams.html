@@ -1807,7 +1807,7 @@ function formatTableHourlyHTML(hourlySlots, awayGaps) {
             if (s.type === 'ot') { cls += ' pill-ot'; prefix = '[OT] '; }
             pills.push('<span class="' + cls + '">' + prefix + s.label + ': <b>' + s.count + '</b></span>');
         } else if (s.awayHour) {
-            pills.push('<span class="hour-pill pill-away">⏸ ' + s.label + ': No Tickets (1h)</span>');
+            pills.push('<span class="hour-pill pill-away">⏸ ' + s.label + ': NO TICKET HANDLED (1h)</span>');
         }
     });
 
