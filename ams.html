@@ -176,6 +176,35 @@
         }
         .btn-process:hover { background-color: #e5e5e5; }
 
+        /* LEGEND BAR FOR AWAY / IDLE COLORS */
+        .legend-bar {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding: 6px 10px;
+            margin-bottom: 10px;
+            background: #111111;
+            border: 1px solid #262626;
+            border-radius: 6px;
+            font-size: 11px;
+            color: #d4d4d4;
+        }
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .legend-swatch {
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+            display: inline-block;
+        }
+        .swatch-amber { background: #fef3c7; border: 1px solid #f59e0b; }
+        .swatch-red { background: #fee2e2; border: 1px solid #ef4444; }
+        .swatch-green { background: #dcfce7; border: 1px solid #22c55e; }
+
         /* TOOLBAR: FILTERS + VIEW SWITCHER + ACTIONS */
         .toolbar-wrap {
             display: flex;
@@ -287,7 +316,7 @@
            ========================================================= */
         .card-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(315px, 1fr));
             gap: 10px;
             margin-bottom: 20px;
             align-items: start;
@@ -516,6 +545,11 @@
             text-transform: none;
             white-space: nowrap;
         }
+        .away-summary-pill.long-total {
+            background-color: #fee2e2;
+            color: #991b1b;
+            border-color: #f87171;
+        }
         .away-summary-pill.clean {
             background-color: #dcfce7;
             color: #166534;
@@ -538,7 +572,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 2.5px 10px;
+            padding: 3px 10px;
             font-size: 11.5px;
             font-variant-numeric: tabular-nums;
             line-height: 1.35;
@@ -546,6 +580,7 @@
         .hourly-row.active-hour { background-color: #ffffff; color: #111111; }
         .hourly-row.zero-hour { color: #a1a1aa; background-color: #fcfcfc; }
         .hourly-row.away-hour { background-color: #fffbeb; color: #92400e; }
+        .hourly-row.covered-gap-hour { background-color: #fafafa; color: #71717a; }
         .hourly-row.early-hour { background-color: #f4f4f5; color: #18181b; }
         .hourly-row.ot-hour { background-color: #fff7ed; color: #9a3412; }
 
@@ -562,11 +597,12 @@
             padding: 0 4px;
             border-radius: 2px;
             text-transform: uppercase;
-            line-height: 1.3;
+            line-height: 1.35;
         }
         .tag-early { background: #27272a; color: #ffffff; border: 1px solid #27272a; }
         .tag-ot { background: #ffedd5; color: #c2410c; border: 1px solid #fdba74; }
         .tag-away-hr { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+        .tag-covered { background: #f4f4f5; color: #71717a; border: 1px solid #d4d4d8; font-weight: 600; text-transform: none; }
 
         .hourly-count {
             font-weight: 700;
@@ -584,6 +620,10 @@
             background-color: #fef3c7;
             color: #92400e;
         }
+        .hourly-row.covered-gap-hour .hourly-count {
+            background-color: #e4e4e7;
+            color: #71717a;
+        }
         .hourly-row.early-hour .hourly-count {
             background-color: #e4e4e7;
             color: #18181b;
@@ -597,11 +637,11 @@
             font-weight: 500;
         }
 
-        /* SLIM AWAY GAP LINE */
+        /* CLEAR PLAIN-ENGLISH AWAY / IDLE BANNER (PLACED CHRONOLOGICALLY BEFORE RESUMED HOUR) */
         .away-gap-note {
             background-color: #fffbeb;
-            border-top: 1px dashed #fcd34d;
-            padding: 2px 10px 2px 14px;
+            border-bottom: 1px dashed #fcd34d;
+            padding: 3px 10px;
             font-size: 10.5px;
             color: #92400e;
             font-weight: 600;
@@ -613,8 +653,28 @@
         }
         .away-gap-note.long-gap {
             background-color: #fef2f2;
-            border-top-color: #fca5a5;
+            border-bottom: 1px dashed #fca5a5;
             color: #991b1b;
+        }
+        .gap-badge-pill {
+            font-weight: 800;
+            padding: 0 5px;
+            border-radius: 3px;
+            font-size: 10px;
+            white-space: nowrap;
+            background: rgba(245, 158, 11, 0.18);
+            color: #92400e;
+        }
+        .away-gap-note.long-gap .gap-badge-pill {
+            background: #fee2e2;
+            border: 1px solid #fca5a5;
+            color: #991b1b;
+        }
+        .gap-detail-text {
+            font-size: 10px;
+            font-weight: 600;
+            opacity: 0.95;
+            text-align: right;
         }
 
         /* =========================================================
@@ -711,7 +771,7 @@
             flex-wrap: wrap;
             gap: 3px;
             justify-content: flex-start;
-            max-width: 440px;
+            max-width: 460px;
         }
         .hour-pill {
             font-size: 10.5px;
@@ -728,6 +788,7 @@
         .hour-pill.pill-early b { color: #ffffff; }
         .hour-pill.pill-ot { background-color: #fff7ed; border-color: #fdba74; color: #9a3412; }
         .hour-pill.pill-away { background-color: #fef3c7; border-color: #f59e0b; color: #92400e; font-weight: 700; }
+        .hour-pill.pill-away-red { background-color: #fee2e2; border-color: #f87171; color: #991b1b; font-weight: 700; }
     </style>
 </head>
 <body>
@@ -736,7 +797,7 @@
     <div class="control-panel">
         <div class="panel-header">
             <h1><span class="title-dot"></span> AGENT MONITORING SYSTEM</h1>
-            <div class="tz-chip" id="tzBanner">PHT (UTC+8) · +15h Offset · 0-ticket shift hrs = 1h Away</div>
+            <div class="tz-chip" id="tzBanner">PHT (UTC+8) · +15h Offset · Accurate Non-Overlapping Idle/Away Time</div>
         </div>
         
         <div class="controls-row">
@@ -773,7 +834,7 @@
                 <input type="number" id="targetQuota" value="300">
             </div>
             <div class="form-group">
-                <label for="idleThresholdMins">Away Gap (Mins)</label>
+                <label for="idleThresholdMins">Idle Alert (Mins)</label>
                 <input type="number" id="idleThresholdMins" min="1" max="480" value="15" onchange="if(lastResults.length) processCSVs();">
             </div>
             <div class="form-group">
@@ -801,17 +862,16 @@ function updateTzBanner() {
     const offset = parseInt(document.getElementById('phtOffsetHours').value, 10);
     const banner = document.getElementById('tzBanner');
     if (offset === 15) {
-        banner.textContent = 'PHT (UTC+8) · +15h Offset · 0-ticket shift hrs = 1h Away';
+        banner.textContent = 'PHT (UTC+8) · +15h Offset · Accurate Non-Overlapping Idle/Away Time';
     } else if (offset === 16) {
-        banner.textContent = 'PHT (UTC+8) · +16h Offset (PST) · 0-ticket shift hrs = 1h Away';
+        banner.textContent = 'PHT (UTC+8) · +16h Offset (PST) · Accurate Non-Overlapping Idle/Away Time';
     } else {
-        banner.textContent = 'PHT (UTC+8) · +0h Offset · 0-ticket shift hrs = 1h Away';
+        banner.textContent = 'PHT (UTC+8) · +0h Offset · Accurate Non-Overlapping Idle/Away Time';
     }
 }
 
 const AGENT_TIMES = {
     // 6PM - 3AM
-    "Christian Antatico": "6PM - 3AM",
     "Janevic Alolor": "6PM - 3AM",
     "Marymay Musa": "6PM - 3AM",
     "Hannah Mautad": "6PM - 3AM",
@@ -821,7 +881,6 @@ const AGENT_TIMES = {
     // 8PM - 5AM
     "Miguel Angelo Geolina": "8PM - 5AM",
     "Lloyd Propia": "8PM - 5AM",
-    "Kiffe Belenson": "8PM - 5AM",
     "Jeussane Demoral": "8PM - 5AM",
     "Jasmine Ceballos": "8PM - 5AM",
     "Johas Camello": "8PM - 5AM",
@@ -833,7 +892,6 @@ const AGENT_TIMES = {
     "Harold Makiling": "10PM - 7AM",
     "Aljel Damalerio": "10PM - 7AM",
     "Irene Simbajon": "10PM - 7AM",
-    "Gabrielle Abajero": "10PM - 7AM",
     "Genevev Bantilan": "10PM - 7AM",
     "Russeljan Nguho": "10PM - 7AM",
     "Jenschelle Eslais": "10PM - 7AM",
@@ -924,15 +982,20 @@ function getCurrentRelShiftHourForDay(targetShiftDay) {
     return -1;
 }
 
+/**
+ * Computes idle/away gaps between consecutive handled tickets AND checks which whole 0-ticket hours
+ * are already covered inside a multi-hour ticket gap so away hours are NEVER double-counted.
+ */
 function computeAwayGaps(eventsList, thresholdMins) {
     if (!eventsList || eventsList.length < 2) {
-        return { gapsByHour: {}, gapMinsTotal: 0, gapCount: 0, allGaps: [] };
+        return { gapsByHour: {}, gapMinsTotal: 0, gapCount: 0, allGaps: [], coveredZeroHours: new Set() };
     }
 
     const sorted = [...eventsList].sort((a, b) => a.phtWallMs - b.phtWallMs);
     let gapsByHour = {};
     let allGaps = [];
     let gapMinsTotal = 0;
+    let coveredZeroHours = new Set();
 
     for (let i = 1; i < sorted.length; i++) {
         const prev = sorted[i - 1];
@@ -946,9 +1009,17 @@ function computeAwayGaps(eventsList, thresholdMins) {
                 durationText: formatDurationHuman(diffMins),
                 fromClock: formatClock12FromWallMs(prev.phtWallMs),
                 toClock: formatClock12FromWallMs(curr.phtWallMs),
+                startedHour: prev.relShiftHour,
                 resumedHour: curr.relShiftHour
             };
             allGaps.push(gapObj);
+
+            // Any whole hour strictly between prev.relShiftHour and curr.relShiftHour has 0 tickets
+            // and is ALREADY included inside this diffMins duration!
+            for (let h = prev.relShiftHour + 1; h < curr.relShiftHour; h++) {
+                coveredZeroHours.add(h);
+            }
+
             if (!gapsByHour[curr.relShiftHour]) {
                 gapsByHour[curr.relShiftHour] = [];
             }
@@ -960,11 +1031,12 @@ function computeAwayGaps(eventsList, thresholdMins) {
         gapsByHour,
         gapMinsTotal,
         gapCount: allGaps.length,
-        allGaps
+        allGaps,
+        coveredZeroHours
     };
 }
 
-function buildAgentHourlySlots(shiftStr, hourlyCountsMap, gapsByHour, currentRelHour, latestDataRelHour) {
+function buildAgentHourlySlots(shiftStr, hourlyCountsMap, gapsByHour, coveredZeroHours, currentRelHour, latestDataRelHour) {
     const win = SHIFT_WINDOWS[shiftStr] || { start: 18, end: 27 };
     let minSlot = win.start;
     let maxSlot = win.end - 1;
@@ -990,20 +1062,26 @@ function buildAgentHourlySlots(shiftStr, hourlyCountsMap, gapsByHour, currentRel
         let hourGaps = (gapsByHour && gapsByHour[h]) ? gapsByHour[h] : [];
         let type = "regular";
         let awayHour = false;
+        let coveredByGap = false;
 
         if (h < win.start) {
             type = "early";
         } else if (h >= win.end) {
             type = "ot";
         } else if (count === 0 && h <= effectiveNowRelHour) {
-            awayHour = true;
-            zeroHourAwayMins += 60;
-            awayHoursList.push({
-                relHour: h,
-                label: formatHourRangeLabel(h),
-                durationMins: 60,
-                durationText: "1h"
-            });
+            if (coveredZeroHours && coveredZeroHours.has(h)) {
+                // Already counted inside a multi-hour ticket gap (e.g. 12:30 AM -> 3:03 AM covers 1AM-2AM & 2AM-3AM)
+                coveredByGap = true;
+            } else {
+                awayHour = true;
+                zeroHourAwayMins += 60;
+                awayHoursList.push({
+                    relHour: h,
+                    label: formatHourRangeLabel(h),
+                    durationMins: 60,
+                    durationText: "1h"
+                });
+            }
         }
 
         if (type !== "regular" && count === 0 && hourGaps.length === 0) {
@@ -1016,6 +1094,7 @@ function buildAgentHourlySlots(shiftStr, hourlyCountsMap, gapsByHour, currentRel
             count: count,
             type: type,
             awayHour: awayHour,
+            coveredByGap: coveredByGap,
             gaps: hourGaps
         });
     }
@@ -1030,12 +1109,12 @@ function buildAgentHourlySlots(shiftStr, hourlyCountsMap, gapsByHour, currentRel
 // Master Chronological Order (6PM -> 8PM -> 10PM -> 12AM -> 2AM)
 const MASTER_SHIFT_ORDER = [
     // 6PM - 3AM
-    "Christian Antatico", "Janevic Alolor", "Marymay Musa", "Hannah Mautad", "John Turugan", "Ausie Delima",
+    "Janevic Alolor", "Marymay Musa", "Hannah Mautad", "John Turugan", "Ausie Delima",
     // 8PM - 5AM
-    "Miguel Angelo Geolina", "Lloyd Propia", "Kiffe Belenson", "Jeussane Demoral", "Jasmine Ceballos",
+    "Miguel Angelo Geolina", "Lloyd Propia", "Jeussane Demoral", "Jasmine Ceballos",
     "Johas Camello", "Laurence James Quistadio", "Shem Justiniani", "Honey Claire Tanutan",
     // 10PM - 7AM
-    "Harold Makiling", "Aljel Damalerio", "Irene Simbajon", "Gabrielle Abajero", "Genevev Bantilan", "Russeljan Nguho",
+    "Harold Makiling", "Aljel Damalerio", "Irene Simbajon", "Genevev Bantilan", "Russeljan Nguho",
     "Jenschelle Eslais", "Jeniel Ople", "Maria Sale", "Daniela Jane Sulelom", "Daisy Beronilla",
     "Shaira Castillo", "Renzelkenn Bueno", "Erica Goloran", "Jamaica Rosales", "Rheamae Buscano", "Saimor Panganiban",
     // 12AM - 9AM
@@ -1052,9 +1131,9 @@ const LIVE_AGENTS = [
 ];
 
 const FRI_SAT_AGENTS = [
-    "Christian Antatico", "Janevic Alolor", "Marymay Musa", "Hannah Mautad", "Ausie Delima",
-    "Lloyd Propia", "Kiffe Belenson", "Jeussane Demoral", "Johas Camello", "Laurence James Quistadio",
-    "Aljel Damalerio", "Irene Simbajon", "Gabrielle Abajero", "Genevev Bantilan", "Russeljan Nguho", "Jenschelle Eslais"
+    "Janevic Alolor", "Marymay Musa", "Hannah Mautad", "Ausie Delima",
+    "Lloyd Propia", "Jeussane Demoral", "Johas Camello", "Laurence James Quistadio",
+    "Aljel Damalerio", "Irene Simbajon", "Genevev Bantilan", "Russeljan Nguho", "Jenschelle Eslais"
 ];
 
 const SUN_MON_AGENTS = [
@@ -1405,6 +1484,7 @@ async function processCSVs() {
             shiftStr,
             metrics[agent].hourlyCounts,
             awayInfo.gapsByHour,
+            awayInfo.coveredZeroHours,
             currentRelShiftHour,
             latestDataRelHourForTargetDay
         );
@@ -1653,39 +1733,57 @@ function formatCardHourlyHTML(hourlySlots, totalAwayMins, totalAwayText) {
         } else if (slot.type === 'ot') {
             rowClass += ' ot-hour';
             tagHtml = '<span class="tag-mini tag-ot">OT</span>';
+        } else if (slot.coveredByGap) {
+            rowClass += ' covered-gap-hour';
+            tagHtml = '<span class="tag-mini tag-covered">In idle gap ↓</span>';
         } else if (slot.awayHour) {
             rowClass += ' away-hour';
-            tagHtml = '<span class="tag-mini tag-away-hr">Away 1h</span>';
+            tagHtml = '<span class="tag-mini tag-away-hr">No Tickets (1h)</span>';
         } else if (slot.count > 0) {
             rowClass += ' active-hour';
         } else {
             rowClass += ' zero-hour';
         }
 
-        let gapsHtml = '';
+        // Place idle gap banner BEFORE the hour row if the gap started in an earlier hour,
+        // or AFTER/INSIDE the hour row if both stop & resume happened within the same hour.
+        let beforeGapsHtml = '';
+        let insideGapsHtml = '';
+
         if (slot.gaps && slot.gaps.length > 0) {
-            gapsHtml = slot.gaps.map(g => {
-                let gapCls = g.durationMins >= 30 ? 'away-gap-note long-gap' : 'away-gap-note';
-                return '<div class="' + gapCls + '">' +
-                    '<span>⏸ Away <b>' + g.durationText + '</b> (' + g.fromClock + ' → ' + g.toClock + ')</span>' +
-                    '<span>Back ' + g.toClock + '</span>' +
-                '</div>';
-            }).join('');
+            slot.gaps.forEach(g => {
+                let isRed = g.durationMins >= 30;
+                let gapCls = isRed ? 'away-gap-note long-gap' : 'away-gap-note';
+                let icon = isRed ? '🔴' : '⏸';
+                let noteHtml =
+                    '<div class="' + gapCls + '" title="No tickets solved between ' + g.fromClock + ' and ' + g.toClock + '">' +
+                        '<span class="gap-badge-pill">' + icon + ' Idle ' + g.durationText + '</span>' +
+                        '<span class="gap-detail-text">Stopped ' + g.fromClock + ' → Resumed ' + g.toClock + '</span>' +
+                    '</div>';
+
+                if (g.startedHour < slot.relHour) {
+                    beforeGapsHtml += noteHtml;
+                } else {
+                    insideGapsHtml += noteHtml;
+                }
+            });
         }
 
         blocksHtml += '' +
             '<div class="hourly-block">' +
+                beforeGapsHtml +
                 '<div class="' + rowClass + '">' +
                     '<span class="hourly-time-label">' + slot.label + tagHtml + '</span>' +
                     '<span class="hourly-count">' + slot.count + '</span>' +
                 '</div>' +
-                gapsHtml +
+                insideGapsHtml +
             '</div>';
     });
 
+    let awayPillClass = totalAwayMins >= 60 ? 'away-summary-pill long-total' : 'away-summary-pill';
     let awayPill = totalAwayMins > 0
-        ? '<span class="away-summary-pill">⏸ Away: ' + totalAwayText + '</span>'
-        : '<span class="away-summary-pill clean">No Away</span>';
+        ? '<span class="' + awayPillClass + '" title="Total idle gaps + unworked shift hours (without double-counting)">⏸ Total Idle: ' + totalAwayText + '</span>'
+        : '<span class="away-summary-pill clean">No Idle Gaps</span>';
 
     return '' +
         '<div class="hourly-section">' +
@@ -1709,13 +1807,15 @@ function formatTableHourlyHTML(hourlySlots, awayGaps) {
             if (s.type === 'ot') { cls += ' pill-ot'; prefix = '[OT] '; }
             pills.push('<span class="' + cls + '">' + prefix + s.label + ': <b>' + s.count + '</b></span>');
         } else if (s.awayHour) {
-            pills.push('<span class="hour-pill pill-away">⏸ ' + s.label + ': Away 1h</span>');
+            pills.push('<span class="hour-pill pill-away">⏸ ' + s.label + ': No Tickets (1h)</span>');
         }
     });
 
     if (awayGaps && awayGaps.length > 0) {
         awayGaps.forEach(g => {
-            pills.push('<span class="hour-pill pill-away">⏸ ' + g.durationText + ' (' + g.fromClock + '→' + g.toClock + ')</span>');
+            let pillCls = g.durationMins >= 30 ? 'hour-pill pill-away-red' : 'hour-pill pill-away';
+            let icon = g.durationMins >= 30 ? '🔴' : '⏸';
+            pills.push('<span class="' + pillCls + '">' + icon + ' Idle ' + g.durationText + ' (Stopped ' + g.fromClock + ' → Resumed ' + g.toClock + ')</span>');
         });
     }
 
@@ -1732,7 +1832,7 @@ function generateTableHTML(dataList, tableId, isCSR1 = false) {
                 '<th class="text-left">Assignee</th>' +
                 '<th>Open</th>' +
                 '<th class="lastid-col">Last Handled (PHT)</th>' +
-                '<th class="hourly-col">Hourly & Away Time (PHT)</th>' +
+                '<th class="hourly-col">Hourly & Idle Gaps (PHT)</th>' +
                 '<th class="disputed-col">Disputed</th>' +
                 '<th class="agentsticket-col">Total</th>' +
             '</tr>' +
@@ -1840,7 +1940,14 @@ function renderViews(data) {
     const primaryData = getSortedPrimaryAgents(data, currentScheduleFilter);
     let copyBtnLabel = currentViewMode === 'list' ? '📷 Copy Table' : '📷 Copy Cards';
 
-    let html = '<div class="toolbar-wrap">' +
+    let html = '<div class="legend-bar">' +
+        '<b>Guide:</b>' +
+        '<span class="legend-item"><span class="legend-swatch swatch-green"></span> Active Hour (Tickets Solved)</span>' +
+        '<span class="legend-item"><span class="legend-swatch swatch-amber"></span> Amber = 15–29m pause between tickets (or 0-ticket shift hour)</span>' +
+        '<span class="legend-item"><span class="legend-swatch swatch-red"></span> Red = 30m+ long pause (shows last ticket time → time resumed)</span>' +
+    '</div>';
+
+    html += '<div class="toolbar-wrap">' +
         '<div class="filter-group">' +
             '<button class="btn-filter ' + (currentScheduleFilter === 'all' ? 'active' : '') + '" onclick="setScheduleFilter(\'all\')">All CSR 1</button>' +
             '<button class="btn-filter ' + (currentScheduleFilter === 'liveagents' ? 'active' : '') + '" onclick="setScheduleFilter(\'liveagents\')">Live</button>' +
