@@ -27,6 +27,7 @@
       --gs-total-bg: #e0e0e0;
       --accent-blue: #38bdf8;
       --accent-purple: #c084fc;
+      --accent-emerald: #34d399;
     }
 
     * { box-sizing: border-box; }
@@ -249,6 +250,13 @@
 
     .btn-sheets:hover { background-color: #0284c7; color: #ffffff; }
 
+    .btn-3pd-summary {
+      background-color: var(--accent-emerald);
+      color: #064e3b;
+    }
+
+    .btn-3pd-summary:hover { background-color: #059669; color: #ffffff; }
+
     .btn-seasonal {
       background-color: var(--accent-purple);
       color: #0f172a;
@@ -350,7 +358,7 @@
   </div>
 
   <div class="card">
-    <div class="card-title">Weekly Ticket Summary Processor (Single CSV + Date Filter + LOB & TL Ranking Sync)</div>
+    <div class="card-title">Weekly Ticket Summary Processor (Single CSV + Date Filter + LOB Sync)</div>
     
     <div class="controls-wrapper">
       <div class="single-file-wrapper">
@@ -366,11 +374,11 @@
       <div class="date-filter-container">
         <div class="date-input-group">
           <label><b>Start Day (PHT):</b></label>
-          <input type="number" id="startDay" value="10" min="1" max="31">
+          <input type="number" id="startDay" value="23" min="1" max="31">
         </div>
         <div class="date-input-group">
           <label><b>End Day (PHT):</b></label>
-          <input type="number" id="endDay" value="17" min="1" max="31">
+          <input type="number" id="endDay" value="29" min="1" max="31">
         </div>
         <span style="font-size: 10px; color: var(--text-muted);">(Captures tickets solved between Start and End day numbers)</span>
       </div>
@@ -379,7 +387,8 @@
         <button onclick="processWeeklyCSV()">Process Weekly Report</button>
         <button class="btn-clear" onclick="clearFile()">Reset File</button>
         <button class="btn-copy" id="copyBtn" onclick="copyTableToClipboard()">📋 Copy Image</button>
-        <button class="btn-sheets" id="copySheetsBtn" onclick="copyToSheets()">📊 Copy to Sheets</button>
+        <button class="btn-3pd-summary" id="copy3pdSummaryBtn" onclick="copyRegular3PDSummaryToSheets()">📊 Copy 3PD Summary (No LR/Seasonal)</button>
+        <button class="btn-sheets" id="copySheetsBtn" onclick="copyToSheets()">📊 Copy to Sheets (All Tickets)</button>
         <button class="btn-seasonal" id="copySeasonalBtn" onclick="copySeasonalToSheets()">📊 Copy Seasonal to Sheets</button>
       </div>
     </div>
@@ -395,8 +404,8 @@
   </div>
 
 <script>
-// Non-agent / excluded accounts
-const EXCLUDED_AGENTS = ['justine parilla', 'ivy algoso', 'elvie estellore'];
+// Non-agent / excluded accounts (Justine Parilla included in main table & All Tickets)
+const EXCLUDED_AGENTS = ['ivy algoso', 'elvie estellore'];
 
 // Agent LOB Mapping
 const AGENT_LOB_MAP = {
@@ -489,18 +498,8 @@ function getAgentLOB(name) {
 }
 
 let currentSummaryData = [];
-
-// Regular Agents Custom Order for Google Sheets Export
-const CUSTOM_AGENT_ORDER = [
-  "Maria Sale", "Jenschelle Eslais", "Lloyd Propia", "Honey Claire Tanutan",
-  "Genevev Bantilan", "Jeniel Ople", "Miguel Angelo Geolina", "Daniela Jane Sulelom",
-  "Renzelkenn Bueno", "Rheamae Buscano", "Hannah Mautad", "Jamaica Rosales",
-  "Irene Simbajon", "Russeljan Nguho", "Aljel Damalerio", "Shem Justiniani",
-  "Laurence James Quistadio", "Marymay Musa", "Erica Goloran", "John Turugan",
-  "Shaira Castillo", "Christian Antatico", "Harold Makiling", "Kiffe Belenson",
-  "Ausie Delima", "Janevic Alolor", "Jeussane Demoral", "Jasmine Ceballos",
-  "Johas Camello", "Daisy Beronilla", "Gabrielle Abajero"
-];
+let currentAllTicketRows = [];
+let hasDisputeTypeCol = false;
 
 // Seasonal Agents Roster
 const SEASONAL_AGENT_ORDER = [
@@ -549,6 +548,23 @@ const SEASONAL_AGENT_ORDER = [
   "Alex Joshua Schneider",
   "Wendylyn Balinon"
 ];
+
+function isSeasonalAgent(name) {
+  if (!name) return false;
+  const cleanName = name.toLowerCase().trim().replace(/\s+/g, ' ');
+  const parts = cleanName.split(' ');
+  const firstLast = parts.length >= 2 ? `${parts[0]} ${parts[parts.length - 1]}` : cleanName;
+
+  return SEASONAL_AGENT_ORDER.some(sName => {
+    const cleanS = sName.toLowerCase().trim().replace(/\s+/g, ' ');
+    if (cleanS === cleanName) return true;
+    const sParts = cleanS.split(' ');
+    if (sParts.length >= 2 && `${sParts[0]} ${sParts[sParts.length - 1]}` === firstLast) {
+      return true;
+    }
+    return false;
+  });
+}
 
 // Fast RFC 4180 Compliant CSV Parser
 function parseCSV(text) {
@@ -599,6 +615,13 @@ function cleanStr(val) {
   return val.toString().replace(/^['"\s\ufeff]+|['"\s]+\$/g, '').trim();
 }
 
+function sanitizeSheetCell(val) {
+  if (val === null || val === undefined) return '';
+  const s = val.toString().trim();
+  if (s === '-' || s === "'-" || s.toLowerCase() === 'nan' || s.toLowerCase() === 'null') return '';
+  return s.replace(/[\t\r\n]+/g, ' ');
+}
+
 // Setup Single File Drop Zone
 const dropZone = document.getElementById('dropZone');
 const csvFileInput = document.getElementById('csvFile');
@@ -646,6 +669,7 @@ function clearFile() {
   document.getElementById('status').textContent = "";
   document.getElementById('output').innerHTML = `<p style="font-size: 11px; color: var(--text-muted); background: var(--card-bg); padding: 5px;">Upload your weekly production CSV file above and specify the target Start and End day numbers to generate team productivity.</p>`;
   currentSummaryData = [];
+  currentAllTicketRows = [];
 }
 
 function readFileAsync(file) {
@@ -683,9 +707,10 @@ async function processWeeklyCSV() {
     const rows = parseCSV(text);
 
     const masterStats = {};
+    const ticketRecords = [];
     const seenTicketIds = new Set();
 
-    accumulateSummary(rows, masterStats, startDay, endDay, seenTicketIds);
+    accumulateSummary(rows, masterStats, ticketRecords, startDay, endDay, seenTicketIds);
 
     const rawArray = Object.keys(masterStats).map(name => {
       const s = masterStats[name];
@@ -700,51 +725,33 @@ async function processWeeklyCSV() {
         totalDispute += 200;
       }
 
-      // TL Formula: Successful / (Successful + Denied + Expired)
+      // Overall Winrate: Successful / (Successful + Denied + Expired)
       const winRateDenom = s.successful + s.denied + s.expired;
       const winRate = winRateDenom > 0 ? (s.successful / winRateDenom * 100) : 0;
+
+      // 3PD Winrate: 3PD Successful / (3PD Successful + 3PD Denied + 3PD Expired)
+      const denom3PD = s.succ3PD + s.den3PD + s.exp3PD;
+      const winRate3PD = denom3PD > 0 ? (s.succ3PD / denom3PD * 100) : 0;
+
+      // Live Remake Winrate: LR Successful / (LR Successful + LR Denied + LR Expired)
+      const denomLR = s.succLR + s.denLR + s.expLR;
+      const winRateLR = denomLR > 0 ? (s.succLR / denomLR * 100) : 0;
 
       return { 
         name, 
         lob,
         ...s, 
         totalDispute, 
-        winRate
+        winRate,
+        winRate3PD,
+        winRateLR
       };
     });
 
-    const qualified = rawArray.filter(a => a.totalDispute >= 1500);
-    const nonQualified = rawArray.filter(a => a.totalDispute < 1500);
-
-    if (qualified.length > 0) {
-      const maxDispute = Math.max(...qualified.map(a => a.totalDispute));
-      const maxWinRate = Math.max(...qualified.map(a => a.winRate));
-
-      qualified.forEach(a => {
-        const prodScore = maxDispute > 0 ? (a.totalDispute / maxDispute) : 0;
-        const winScore = maxWinRate > 0 ? (a.winRate / maxWinRate) : 0;
-        a.compositeScore = (0.5 * prodScore) + (0.5 * winScore);
-      });
-
-      qualified.sort((a, b) => {
-        if (b.compositeScore !== a.compositeScore) return b.compositeScore - a.compositeScore;
-        if (b.totalDispute !== a.totalDispute) return b.totalDispute - a.totalDispute;
-        return b.successful - a.successful;
-      });
-
-      qualified.forEach((a, idx) => {
-        a.ranking = (idx + 1).toString();
-      });
-    }
-
-    nonQualified.forEach(a => {
-      a.ranking = "Not Qualified";
-    });
-
-    nonQualified.sort((a, b) => b.totalDispute - a.totalDispute);
-    const summaryArray = [...qualified, ...nonQualified];
+    const summaryArray = rankAgentGroup(rawArray);
 
     currentSummaryData = summaryArray;
+    currentAllTicketRows = ticketRecords;
 
     statusDiv.style.color = "#22c55e";
     statusDiv.textContent = `✅ Successfully processed "${file.name}" for Days ${startDay}–${endDay} (${seenTicketIds.size.toLocaleString()} unique tickets captured).`;
@@ -757,23 +764,72 @@ async function processWeeklyCSV() {
   }
 }
 
-function accumulateSummary(rows, stats, startDay, endDay, seenTicketIds) {
+function rankAgentGroup(agentList) {
+  const cloned = agentList.map(a => ({ ...a }));
+  const qualified = cloned.filter(a => a.totalDispute >= 1500);
+  const nonQualified = cloned.filter(a => a.totalDispute < 1500);
+
+  if (qualified.length > 0) {
+    const maxDispute = Math.max(...qualified.map(a => a.totalDispute));
+    const maxWinRate = Math.max(...qualified.map(a => a.winRate));
+
+    qualified.forEach(a => {
+      const prodScore = maxDispute > 0 ? (a.totalDispute / maxDispute) : 0;
+      const winScore = maxWinRate > 0 ? (a.winRate / maxWinRate) : 0;
+      a.compositeScore = (0.5 * prodScore) + (0.5 * winScore);
+    });
+
+    qualified.sort((a, b) => {
+      if (b.compositeScore !== a.compositeScore) return b.compositeScore - a.compositeScore;
+      if (b.totalDispute !== a.totalDispute) return b.totalDispute - a.totalDispute;
+      return b.successful - a.successful;
+    });
+  }
+
+  nonQualified.sort((a, b) => b.totalDispute - a.totalDispute);
+  return [...qualified, ...nonQualified];
+}
+
+function accumulateSummary(rows, stats, ticketRecords, startDay, endDay, seenTicketIds) {
   if (!rows || rows.length < 2) return;
 
   const headers = rows[0].map(h => cleanStr(h).toLowerCase());
   let idIdx = headers.findIndex(h => h === 'id' || h === 'ticket id');
+  let humanAiIdx = headers.findIndex(h => h.includes('human') || h.includes('ai'));
+  let statusIdx = headers.findIndex(h => h === 'ticket status' || h === 'status' || (h.includes('status') && !h.includes('updated')));
+  let requestedIdx = headers.findIndex(h => h === 'requested');
+  let queriedIdx = headers.findIndex(h => h.includes('queried'));
   let assigneeIdx = headers.findIndex(h => h.includes('assignee') && !h.includes('updated'));
-  let statusIdx = headers.findIndex(h => h === 'status' || (h.includes('status') && !h.includes('updated')));
-  
+  let disputeAmtIdx = headers.findIndex(h => h.includes('dispute amount'));
+  let reasonIdx = headers.findIndex(h => h.includes('unsuccessful reason'));
+  let agreementIdx = headers.findIndex(h => h.includes('agreement'));
+  let ordersPerCallIdx = headers.findIndex(h => h.includes('orders per call'));
+  let ofoIdx = headers.findIndex(h => h.includes('ofo'));
+  let callAttemptsIdx = headers.findIndex(h => h.includes('call attempts'));
+  let orderSubtotalIdx = headers.findIndex(h => h.includes('order subtotal') || h.includes('subtotal'));
+  let disputeTypeIdx = headers.findIndex(h => h.includes('dispute type'));
+  hasDisputeTypeCol = (disputeTypeIdx !== -1);
+
   let dateIdx = headers.findIndex(h => h.includes('solved'));
   if (dateIdx === -1) {
     dateIdx = headers.findIndex(h => h.includes('assignee updated') || h.includes('updated'));
   }
 
+  // Fallback indices aligned to the 14-column CSV structure
   if (idIdx === -1) idIdx = 0;
-  if (assigneeIdx === -1) assigneeIdx = 2;
-  if (statusIdx === -1) statusIdx = 1;
-  if (dateIdx === -1) dateIdx = 13;
+  if (humanAiIdx === -1) humanAiIdx = 1;
+  if (statusIdx === -1) statusIdx = 2;
+  if (requestedIdx === -1) requestedIdx = 3;
+  if (queriedIdx === -1) queriedIdx = 4;
+  if (assigneeIdx === -1) assigneeIdx = 5;
+  if (disputeAmtIdx === -1) disputeAmtIdx = 6;
+  if (reasonIdx === -1) reasonIdx = 7;
+  if (agreementIdx === -1) agreementIdx = 8;
+  if (dateIdx === -1) dateIdx = 9;
+  if (ordersPerCallIdx === -1) ordersPerCallIdx = 10;
+  if (ofoIdx === -1) ofoIdx = 11;
+  if (callAttemptsIdx === -1) callAttemptsIdx = 12;
+  if (orderSubtotalIdx === -1) orderSubtotalIdx = 13;
 
   const minCols = Math.max(assigneeIdx, statusIdx, dateIdx);
   const isMonthRollover = startDay > endDay;
@@ -786,25 +842,30 @@ function accumulateSummary(rows, stats, startDay, endDay, seenTicketIds) {
     const assignee = cleanStr(row[assigneeIdx]);
     const status = cleanStr(row[statusIdx]);
     const updatedStr = cleanStr(row[dateIdx]);
+    const disputeTypeRaw = (hasDisputeTypeCol && disputeTypeIdx < row.length) ? cleanStr(row[disputeTypeIdx]) : '';
+    const disputeType = disputeTypeRaw.toUpperCase();
+    const rawAmtStr = (disputeAmtIdx < row.length) ? cleanStr(row[disputeAmtIdx]).replace(/[$,]/g, '') : '';
+    const rawSubtotalStr = (orderSubtotalIdx < row.length) ? cleanStr(row[orderSubtotalIdx]).replace(/[$,]/g, '') : '';
 
     if (!assignee || assignee === '-' || assignee === "'-") continue;
 
-    // Exclude non-agents (Justine Parilla, Ivy Algoso, Elvie Estellore)
+    // Exclude non-agents (Ivy Algoso, Elvie Estellore)
     const assigneeLower = assignee.toLowerCase();
     if (EXCLUDED_AGENTS.some(ex => assigneeLower.includes(ex))) continue;
 
     // Extract day number from Solved date string
     let rowDay = null;
     if (updatedStr) {
-      const matchIso = updatedStr.match(/\d{4}-\d{2}-(\d{2})/);
+      const cleanedDate = updatedStr.replace(/T\s*/i, ' ').trim();
+      const matchIso = cleanedDate.match(/\d{4}-\d{2}-(\d{2})/);
       if (matchIso) {
         rowDay = parseInt(matchIso[1], 10);
       } else {
-        const match = updatedStr.match(/-\d{2}-?(\d{2})/);
+        const match = cleanedDate.match(/-\d{2}-?(\d{2})/);
         if (match) {
           rowDay = parseInt(match[1], 10);
         } else {
-          const parsedDate = new Date(updatedStr);
+          const parsedDate = new Date(cleanedDate);
           if (!isNaN(parsedDate.getTime())) {
             rowDay = parsedDate.getDate();
           }
@@ -836,18 +897,148 @@ function accumulateSummary(rows, stats, startDay, endDay, seenTicketIds) {
         refunded: 0, 
         coolOff: 0, 
         escalated: 0, 
-        expired: 0
+        expired: 0,
+        prod3PD: 0,
+        prodLiveRemake: 0,
+        succ3PD: 0,
+        den3PD: 0,
+        ref3PD: 0,
+        exp3PD: 0,
+        succLR: 0,
+        denLR: 0,
+        refLR: 0,
+        expLR: 0,
+        revenue: 0,
+        revenue3PD: 0,
+        revenueLR: 0
       };
     }
 
     const lowerStatus = status.toLowerCase();
+    const dispNum = parseFloat(rawAmtStr);
+    const subNum = parseFloat(rawSubtotalStr);
+    const hasDisp = !isNaN(dispNum);
+    const hasSub = !isNaN(subNum);
 
-    if (lowerStatus === 'successful') stats[assignee].successful++;
-    else if (lowerStatus === 'unsuccessful' || lowerStatus === 'denied') stats[assignee].denied++;
-    else if (lowerStatus === 'already refunded') stats[assignee].refunded++;
-    else if (lowerStatus === 'cool off') stats[assignee].coolOff++;
-    else if (lowerStatus === 'escalated') stats[assignee].escalated++;
-    else if (lowerStatus === 'expired') stats[assignee].expired++;
+    let isLRType = false;
+    let is3PDType = false;
+    if (hasDisputeTypeCol && disputeType && disputeType !== '-' && disputeType !== "'-") {
+      isLRType = (disputeType === 'REPREP');
+      is3PDType = (disputeType === 'ERROR_CHARGE' || disputeType === 'CANCELLATION');
+    } else {
+      if (!hasDisp && hasSub) {
+        isLRType = true;
+      } else if (hasDisp) {
+        is3PDType = true;
+      }
+    }
+
+    const chosenAmtNum = isLRType ? subNum : (hasDisp ? dispNum : subNum);
+    const formattedDisputeAmt = !isNaN(chosenAmtNum) ? `$${chosenAmtNum.toFixed(2)}` : '';
+
+    let flagDisputed = 0;
+    let flagSucc = 0;
+    let flagDen = 0;
+    let flagRef = 0;
+    let flagCool = 0;
+    let flagEsc = 0;
+    let flagExp = 0;
+    let ticketRevenue = '';
+
+    if (lowerStatus === 'successful') {
+      stats[assignee].successful++;
+      flagDisputed = 1;
+      flagSucc = 1;
+
+      if (is3PDType) stats[assignee].succ3PD++;
+      else if (isLRType) stats[assignee].succLR++;
+
+      if (!isNaN(chosenAmtNum)) {
+        ticketRevenue = `$${chosenAmtNum.toFixed(2)}`;
+        if (isLRType) {
+          stats[assignee].revenueLR += chosenAmtNum;
+          stats[assignee].revenue += chosenAmtNum;
+        } else {
+          stats[assignee].revenue3PD += chosenAmtNum;
+          stats[assignee].revenue += chosenAmtNum;
+        }
+      }
+    } else if (lowerStatus === 'unsuccessful' || lowerStatus === 'denied') {
+      stats[assignee].denied++;
+      flagDisputed = 1;
+      flagDen = 1;
+      if (is3PDType) stats[assignee].den3PD++;
+      else if (isLRType) stats[assignee].denLR++;
+    } else if (lowerStatus === 'already refunded') {
+      stats[assignee].refunded++;
+      flagDisputed = 1;
+      flagRef = 1;
+      if (is3PDType) stats[assignee].ref3PD++;
+      else if (isLRType) stats[assignee].refLR++;
+    } else if (lowerStatus === 'cool off') {
+      stats[assignee].coolOff++;
+      flagDisputed = 1;
+      flagCool = 1;
+    } else if (lowerStatus === 'escalated') {
+      stats[assignee].escalated++;
+      flagDisputed = 1;
+      flagEsc = 1;
+    } else if (lowerStatus === 'expired') {
+      stats[assignee].expired++;
+      flagExp = 1;
+      if (is3PDType) stats[assignee].exp3PD++;
+      else if (isLRType) stats[assignee].expLR++;
+    }
+
+    if (lowerStatus !== 'expired') {
+      if (is3PDType) {
+        stats[assignee].prod3PD++;
+      } else if (isLRType) {
+        stats[assignee].prodLiveRemake++;
+      }
+    }
+
+    const humanAiVal = (humanAiIdx < row.length && sanitizeSheetCell(row[humanAiIdx]))
+      ? sanitizeSheetCell(row[humanAiIdx])
+      : '';
+    const requestedVal = (requestedIdx < row.length) ? sanitizeSheetCell(row[requestedIdx]) : '';
+    const queriedVal = (queriedIdx < row.length) ? sanitizeSheetCell(row[queriedIdx]) : '';
+    const reasonVal = (reasonIdx < row.length) ? sanitizeSheetCell(row[reasonIdx]) : '';
+    const agreementVal = (agreementIdx < row.length) ? sanitizeSheetCell(row[agreementIdx]) : '';
+    const solvedVal = sanitizeSheetCell(updatedStr);
+    const ordersPerCallVal = (ordersPerCallIdx < row.length) ? sanitizeSheetCell(row[ordersPerCallIdx]) : '';
+    const ofoVal = (ofoIdx < row.length) ? sanitizeSheetCell(row[ofoIdx]) : '';
+    const callAttemptsVal = (callAttemptsIdx < row.length) ? sanitizeSheetCell(row[callAttemptsIdx]) : '';
+
+    const baseRow = [
+      sanitizeSheetCell(ticketId),
+      humanAiVal,
+      sanitizeSheetCell(status),
+      flagDisputed,
+      flagSucc,
+      flagDen,
+      flagRef,
+      flagCool,
+      flagEsc,
+      flagExp,
+      requestedVal,
+      queriedVal,
+      sanitizeSheetCell(assignee),
+      formattedDisputeAmt,
+      reasonVal,
+      agreementVal,
+      solvedVal,
+      ordersPerCallVal,
+      ofoVal,
+      callAttemptsVal,
+      ticketRevenue
+    ];
+
+    if (hasDisputeTypeCol) {
+      baseRow.push(sanitizeSheetCell(disputeTypeRaw));
+    }
+
+    ticketRecords.push(baseRow);
   }
 }
 
@@ -859,7 +1050,7 @@ function renderTable(data) {
   }
 
   let totals = { succ: 0, den: 0, ref: 0, cool: 0, exp: 0, total: 0 };
-  let html = `<table id="summaryTable"><thead><tr><th class="assignee-header">Assignee</th><th>LOB</th><th>Successful</th><th>Denied</th><th>Already Refunded</th><th>Cool Off</th><th>Expired</th><th>Total Order Disputed</th><th>Winrate</th><th>Ranking</th></tr></thead><tbody>`;
+  let html = `<table id="summaryTable"><thead><tr><th class="assignee-header">Assignee</th><th>LOB</th><th>Successful</th><th>Denied</th><th>Already Refunded</th><th>Cool Off</th><th>Expired</th><th>Total Order Disputed</th><th>Winrate</th></tr></thead><tbody>`;
 
   data.forEach(row => {
     totals.succ += row.successful;
@@ -869,13 +1060,13 @@ function renderTable(data) {
     totals.exp += row.expired;
     totals.total += row.totalDispute;
 
-    html += `<tr><td class="text-left">${row.name}</td><td>${row.lob}</td><td>${row.successful}</td><td>${row.denied}</td><td>${row.refunded}</td><td>${row.coolOff}</td><td>${row.expired}</td><td>${row.totalDispute}</td><td>${row.winRate.toFixed(2)}%</td><td>${row.ranking}</td></tr>`;
+    html += `<tr><td class="text-left">${row.name}</td><td>${row.lob}</td><td>${row.successful}</td><td>${row.denied}</td><td>${row.refunded}</td><td>${row.coolOff}</td><td>${row.expired}</td><td>${row.totalDispute}</td><td>${row.winRate.toFixed(2)}%</td></tr>`;
   });
 
   const overallWinRateDenom = totals.succ + totals.den + totals.exp;
   const overallWinRate = overallWinRateDenom > 0 ? (totals.succ / overallWinRateDenom * 100).toFixed(2) : "0.00";
 
-  html += `<tr class="summary-row"><td class="text-left">Grand Total</td><td>-</td><td>${totals.succ}</td><td>${totals.den}</td><td>${totals.ref}</td><td>${totals.cool}</td><td>${totals.exp}</td><td>${totals.total}</td><td>${overallWinRate}%</td><td>-</td></tr></tbody></table>`;
+  html += `<tr class="summary-row"><td class="text-left">Grand Total</td><td>-</td><td>${totals.succ}</td><td>${totals.den}</td><td>${totals.ref}</td><td>${totals.cool}</td><td>${totals.exp}</td><td>${totals.total}</td><td>${overallWinRate}%</td></tr></tbody></table>`;
   outputDiv.innerHTML = html;
 }
 
@@ -924,48 +1115,103 @@ async function copyTableToClipboard() {
   }
 }
 
-// SHARED HELPER FOR GOOGLE SHEETS TAB-DELIMITED EXPORT
-function copyCustomListToSheets(agentOrderList, buttonId, successLabel, sortDescending = false) {
-  const btn = document.getElementById(buttonId);
+// HELPER TO FIND AGENT RECORD BY FULL OR FIRST+LAST NAME
+function findAgentRecord(targetName) {
+  const cleanTarget = targetName.toLowerCase().trim().replace(/\s+/g, ' ');
+  let agentRecord = currentSummaryData.find(a => a.name.toLowerCase().trim().replace(/\s+/g, ' ') === cleanTarget);
+
+  if (!agentRecord) {
+    const targetParts = cleanTarget.split(' ');
+    if (targetParts.length >= 2) {
+      const targetFirstLast = `${targetParts[0]} ${targetParts[targetParts.length - 1]}`;
+      agentRecord = currentSummaryData.find(a => {
+        const parts = a.name.toLowerCase().trim().replace(/\s+/g, ' ').split(' ');
+        return parts.length >= 2 && `${parts[0]} ${parts[parts.length - 1]}` === targetFirstLast;
+      });
+    }
+  }
+  return agentRecord;
+}
+
+// COPY REGULAR 3PD / 1PD/3PD SUMMARY TO SHEETS (Excludes Live Remake & Seasonal Agents)
+// Columns: Assignee | LOB | Successful | Denied | Already Refunded | Cool Off | Expired | Total Order Disputed | Winrate
+function copyRegular3PDSummaryToSheets() {
+  const btn = document.getElementById('copy3pdSummaryBtn');
   if (!currentSummaryData || currentSummaryData.length === 0) {
     alert("No data to copy! Please process the CSV file first.");
     return;
   }
 
-  const records = agentOrderList.map(targetName => {
-    const cleanTarget = targetName.toLowerCase().trim().replace(/\s+/g, ' ');
-    let agentRecord = currentSummaryData.find(a => a.name.toLowerCase().trim().replace(/\s+/g, ' ') === cleanTarget);
-
-    // Fallback: match by first + last name if middle names differ
-    if (!agentRecord) {
-      const targetParts = cleanTarget.split(' ');
-      if (targetParts.length >= 2) {
-        const targetFirstLast = `${targetParts[0]} ${targetParts[targetParts.length - 1]}`;
-        agentRecord = currentSummaryData.find(a => {
-          const parts = a.name.toLowerCase().trim().replace(/\s+/g, ' ').split(' ');
-          return parts.length >= 2 && `${parts[0]} ${parts[parts.length - 1]}` === targetFirstLast;
-        });
-      }
-    }
-
-    return {
-      name: targetName,
-      totalDispute: agentRecord ? agentRecord.totalDispute : 0
-    };
+  const filteredAgents = currentSummaryData.filter(agent => {
+    const lowerName = agent.name.toLowerCase().trim();
+    if (lowerName.includes('justine parilla')) return false;
+    if (agent.lob === 'Live Remake') return false;
+    if (isSeasonalAgent(agent.name)) return false;
+    return true;
   });
 
-  if (sortDescending) {
-    records.sort((a, b) => {
-      if (b.totalDispute !== a.totalDispute) return b.totalDispute - a.totalDispute;
-      return a.name.localeCompare(b.name);
-    });
+  if (filteredAgents.length === 0) {
+    alert("No regular 3PD agents found in the processed report.");
+    return;
   }
 
-  const textToCopy = records.map(r => `${r.name}\t${r.totalDispute}`).join('\n');
+  const rankedRegulars = rankAgentGroup(filteredAgents);
+
+  const headerRow = [
+    "Assignee",
+    "LOB",
+    "Successful",
+    "Denied",
+    "Already Refunded",
+    "Cool Off",
+    "Expired",
+    "Total Order Disputed",
+    "Winrate"
+  ].join('\t');
+
+  let totals = { succ: 0, den: 0, ref: 0, cool: 0, exp: 0, total: 0 };
+
+  const dataRows = rankedRegulars.map(row => {
+    totals.succ += row.successful;
+    totals.den += row.denied;
+    totals.ref += row.refunded;
+    totals.cool += row.coolOff;
+    totals.exp += row.expired;
+    totals.total += row.totalDispute;
+
+    return [
+      row.name,
+      row.lob,
+      row.successful,
+      row.denied,
+      row.refunded,
+      row.coolOff,
+      row.expired,
+      row.totalDispute,
+      `${row.winRate.toFixed(2)}%`
+    ].join('\t');
+  });
+
+  const overallWinRateDenom = totals.succ + totals.den + totals.exp;
+  const overallWinRate = overallWinRateDenom > 0 ? (totals.succ / overallWinRateDenom * 100).toFixed(2) : "0.00";
+
+  const grandTotalRow = [
+    "Grand Total",
+    "-",
+    totals.succ,
+    totals.den,
+    totals.ref,
+    totals.cool,
+    totals.exp,
+    totals.total,
+    `${overallWinRate}%`
+  ].join('\t');
+
+  const textToCopy = [headerRow, ...dataRows, grandTotalRow].join('\n');
 
   navigator.clipboard.writeText(textToCopy).then(() => {
     const originalText = btn.innerHTML;
-    btn.innerHTML = successLabel;
+    btn.innerHTML = `✅ Copied ${rankedRegulars.length} Regular 3PD!`;
     setTimeout(() => { btn.innerHTML = originalText; }, 2500);
   }).catch(err => {
     console.error("Failed to copy text: ", err);
@@ -973,14 +1219,107 @@ function copyCustomListToSheets(agentOrderList, buttonId, successLabel, sortDesc
   });
 }
 
-// COPY REGULAR AGENTS TO SHEETS (Custom Fixed Order)
+// COPY ALL HANDLED TICKETS TO SHEETS
 function copyToSheets() {
-  copyCustomListToSheets(CUSTOM_AGENT_ORDER, 'copySheetsBtn', '✅ Copied for Sheets!', false);
+  const btn = document.getElementById('copySheetsBtn');
+  if (!currentAllTicketRows || currentAllTicketRows.length === 0) {
+    alert("No ticket data to copy! Please process the CSV file first.");
+    return;
+  }
+
+  const headerList = [
+    "ID",
+    "HUMAN/AI",
+    "Ticket status",
+    "Total Order Disputed",
+    "# of Successful Orders",
+    "# of Denied Orders",
+    "Already Refunded",
+    "Cool Off",
+    "Escalated",
+    "Expired",
+    "Requested",
+    "Queried At",
+    "Assignee",
+    "Dispute Amount",
+    "Unsuccessful Reason (Call)",
+    "Agreement name",
+    "Solved Date",
+    "# of Orders Per Call",
+    "OFO Display ID",
+    "# of Call Attempts",
+    "Revenue"
+  ];
+
+  if (hasDisputeTypeCol) {
+    headerList.push("Dispute Type");
+  }
+
+  const headers = headerList.join('\t');
+  const body = currentAllTicketRows.map(r => r.join('\t')).join('\n');
+  const textToCopy = `${headers}\n${body}`;
+
+  navigator.clipboard.writeText(textToCopy).then(() => {
+    const originalText = btn.innerHTML;
+    btn.innerHTML = `✅ Copied ${currentAllTicketRows.length.toLocaleString()} Tickets!`;
+    setTimeout(() => { btn.innerHTML = originalText; }, 2500);
+  }).catch(err => {
+    console.error("Failed to copy text: ", err);
+    alert("Failed to copy to clipboard.");
+  });
 }
 
 // COPY SEASONAL AGENTS TO SHEETS (Sorted Highest to Lowest)
+// Columns: Agent Name | 3PD | 3PD Winrate | Live Remake | Live Remake Winrate | Combined Revenue (3PD + Live Remake)
 function copySeasonalToSheets() {
-  copyCustomListToSheets(SEASONAL_AGENT_ORDER, 'copySeasonalBtn', '✅ Copied Seasonal!', true);
+  const btn = document.getElementById('copySeasonalBtn');
+  if (!currentSummaryData || currentSummaryData.length === 0) {
+    alert("No data to copy! Please process the CSV file first.");
+    return;
+  }
+
+  const records = SEASONAL_AGENT_ORDER.map(targetName => {
+    const agentRecord = findAgentRecord(targetName);
+    const count3PD = agentRecord ? agentRecord.prod3PD : 0;
+    const countLiveRemake = agentRecord ? agentRecord.prodLiveRemake : 0;
+    const combined = count3PD + countLiveRemake;
+    const totalDispute = agentRecord ? agentRecord.totalDispute : 0;
+    const winRate3PD = agentRecord ? `${agentRecord.winRate3PD.toFixed(2)}%` : "0.00%";
+    const winRateLR = agentRecord ? `${agentRecord.winRateLR.toFixed(2)}%` : "0.00%";
+    const combinedRevenue = agentRecord ? (agentRecord.revenue3PD + agentRecord.revenueLR).toFixed(2) : "0.00";
+
+    return {
+      name: targetName,
+      count3PD,
+      winRate3PD,
+      countLiveRemake,
+      winRateLR,
+      combinedRevenue,
+      combined,
+      totalDispute
+    };
+  });
+
+  // Sort from Highest to Lowest based on combined productivity (3PD + Live Remake)
+  records.sort((a, b) => {
+    if (b.combined !== a.combined) return b.combined - a.combined;
+    if (b.totalDispute !== a.totalDispute) return b.totalDispute - a.totalDispute;
+    return a.name.localeCompare(b.name);
+  });
+
+  // Output columns: Agent Name | 3PD | 3PD Winrate | Live Remake | Live Remake Winrate | Combined Revenue
+  const textToCopy = records.map(r => 
+    `${r.name}\t${r.count3PD}\t${r.winRate3PD}\t${r.countLiveRemake}\t${r.winRateLR}\t$${r.combinedRevenue}`
+  ).join('\n');
+
+  navigator.clipboard.writeText(textToCopy).then(() => {
+    const originalText = btn.innerHTML;
+    btn.innerHTML = "✅ Copied Seasonal!";
+    setTimeout(() => { btn.innerHTML = originalText; }, 2500);
+  }).catch(err => {
+    console.error("Failed to copy text: ", err);
+    alert("Failed to copy to clipboard.");
+  });
 }
 </script>
 </body>
