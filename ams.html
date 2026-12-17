@@ -951,7 +951,7 @@
 
 <script>
 let lastResults = []; 
-let currentScheduleFilter = 'all';
+let currentScheduleFilter = 'all'; // 'all' = All CSR 1, 'liveagents' = Live
 let currentViewMode = 'card';
 let excludedCSR1Agents = new Set();
 
@@ -1079,10 +1079,6 @@ function getCurrentRelShiftHourForDay(targetShiftDay) {
     return -1;
 }
 
-/**
- * Computes idle/away gaps between consecutive handled tickets AND checks which whole 0-ticket hours
- * are already covered inside a multi-hour ticket gap so away hours are NEVER double-counted.
- */
 function computeAwayGaps(eventsList, thresholdMins) {
     if (!eventsList || eventsList.length < 2) {
         return { gapsByHour: {}, gapMinsTotal: 0, gapCount: 0, allGaps: [], coveredZeroHours: new Set() };
@@ -1219,21 +1215,12 @@ const MASTER_SHIFT_ORDER = [
 
 const ROSTER = [...MASTER_SHIFT_ORDER];
 
+// Live Agents (Excludes Saimor Panganiban, Kate Maglasang, Jenamie Sagetarios -> they are in All CSR 1;
+// Includes Genevev Bantilan, Erica Goloran, Jamaica Rosales)
 const LIVE_AGENTS = [
-    "Saimor Panganiban", "Siti Quituar", "Hazel Versuela", "Jovir Domingo", "Jevelyn Jamero", "Chaira Wata",
-    "Donna Cristobal", "Kate Maglasang", "Mark Ycong", "Jenamie Sagetarios", "Melvin De Jesus", "Eron Casuyac"
-];
-
-const FRI_SAT_AGENTS = [
-    "Janevic Alolor", "Marymay Musa", "Hannah Mautad", "Ausie Delima",
-    "Lloyd Propia", "Jeussane Demoral", "Johas Camello", "Laurence James Quistadio",
-    "Aljel Damalerio", "Irene Simbajon", "Genevev Bantilan", "Russeljan Nguho", "Jenschelle Eslais"
-];
-
-const SUN_MON_AGENTS = [
-    "John Turugan", "Miguel Angelo Geolina", "Jasmine Ceballos", "Shem Justiniani", "Honey Claire Tanutan",
-    "Harold Makiling", "Jeniel Ople", "Maria Sale", "Daniela Jane Sulelom", "Daisy Beronilla",
-    "Shaira Castillo", "Renzelkenn Bueno", "Erica Goloran", "Jamaica Rosales", "Rheamae Buscano"
+    "Genevev Bantilan", "Erica Goloran", "Jamaica Rosales",
+    "Siti Quituar", "Hazel Versuela", "Jovir Domingo", "Jevelyn Jamero", "Chaira Wata",
+    "Donna Cristobal", "Mark Ycong", "Melvin De Jesus", "Eron Casuyac"
 ];
 
 const EXCLUDED = []; 
@@ -1623,13 +1610,8 @@ function getSortedPrimaryAgents(data, filterType) {
 
     if (filterType === 'liveagents') {
         primaryData = primaryData.filter(r => LIVE_AGENTS.includes(r.agent));
-    } else if (filterType === 'otheragents') {
-        primaryData = primaryData.filter(r => !LIVE_AGENTS.includes(r.agent));
-    } else if (filterType === 'frisat') {
-        primaryData = primaryData.filter(r => FRI_SAT_AGENTS.includes(r.agent) && !LIVE_AGENTS.includes(r.agent));
-    } else if (filterType === 'sunmon') {
-        primaryData = primaryData.filter(r => SUN_MON_AGENTS.includes(r.agent) && !LIVE_AGENTS.includes(r.agent));
     } else {
+        // 'all' = All CSR 1 (excludes Live Agents)
         primaryData = primaryData.filter(r => !LIVE_AGENTS.includes(r.agent));
     }
 
@@ -1925,7 +1907,6 @@ function formatTableHourlyGridHTML(hourlySlots) {
 function formatTableIdleLogHTML(hourlySlots, awayGaps, dispCount) {
     let rows = [];
 
-    // 1. Whole unworked 1h shift blocks (not covered inside a multi-hour ticket gap)
     hourlySlots.forEach(s => {
         if (s.awayHour) {
             rows.push(
@@ -1937,7 +1918,6 @@ function formatTableIdleLogHTML(hourlySlots, awayGaps, dispCount) {
         }
     });
 
-    // 2. Exact stopped -> resumed pauses between tickets
     if (awayGaps && awayGaps.length > 0) {
         awayGaps.forEach(g => {
             let isRed = g.durationMins >= 30;
@@ -1971,8 +1951,8 @@ function generateTableHTML(dataList, tableId, isCSR1 = false) {
                 '<th class="agentsticket-col">Total</th>' +
                 '<th class="lastid-col">Last Handled (PHT)</th>' +
                 '<th class="idle-total-col">Total Idle</th>' +
-                '<th class="hourly-col">Hourly Output</th>' +
-                '<th class="gaplog-col">Idle Time</th>' +
+                '<th class="hourly-col">Hourly Output (PHT)</th>' +
+                '<th class="gaplog-col">Idle & Pause Log (PHT)</th>' +
             '</tr>' +
         '</thead>' +
         '<tbody>';
@@ -2102,9 +2082,6 @@ function renderViews(data) {
         '<div class="filter-group">' +
             '<button class="btn-filter ' + (currentScheduleFilter === 'all' ? 'active' : '') + '" onclick="setScheduleFilter(\'all\')">All CSR 1</button>' +
             '<button class="btn-filter ' + (currentScheduleFilter === 'liveagents' ? 'active' : '') + '" onclick="setScheduleFilter(\'liveagents\')">Live</button>' +
-            '<button class="btn-filter ' + (currentScheduleFilter === 'otheragents' ? 'active' : '') + '" onclick="setScheduleFilter(\'otheragents\')">Other</button>' +
-            '<button class="btn-filter ' + (currentScheduleFilter === 'frisat' ? 'active' : '') + '" onclick="setScheduleFilter(\'frisat\')">Fri–Sat</button>' +
-            '<button class="btn-filter ' + (currentScheduleFilter === 'sunmon' ? 'active' : '') + '" onclick="setScheduleFilter(\'sunmon\')">Sun–Mon</button>' +
         '</div>' +
         '<div class="right-controls">';
 
@@ -2123,11 +2100,7 @@ function renderViews(data) {
         '</div>' +
     '</div>';
 
-    let groupTitle = "CSR 1 Agents";
-    if (currentScheduleFilter === 'liveagents') groupTitle = "Live Agents";
-    if (currentScheduleFilter === 'otheragents') groupTitle = "CSR 1 Agents (Other)";
-    if (currentScheduleFilter === 'frisat') groupTitle = "CSR 1 Agents (Fri–Sat)";
-    if (currentScheduleFilter === 'sunmon') groupTitle = "CSR 1 Agents (Sun–Mon)";
+    let groupTitle = currentScheduleFilter === 'liveagents' ? "Live Agents" : "All CSR 1 Agents";
 
     html += '<div class="section-bar">' +
         '<h2 class="table-title">' + groupTitle + '</h2>' +
