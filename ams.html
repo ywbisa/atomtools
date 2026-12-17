@@ -1738,7 +1738,7 @@ function formatCardHourlyHTML(hourlySlots, totalAwayMins, totalAwayText) {
             tagHtml = '<span class="tag-mini tag-covered">In idle gap ↓</span>';
         } else if (slot.awayHour) {
             rowClass += ' away-hour';
-            tagHtml = '<span class="tag-mini tag-away-hr">No Tickets Handled(1h)</span>';
+            tagHtml = '<span class="tag-mini tag-away-hr">Away for (1h)</span>';
         } else if (slot.count > 0) {
             rowClass += ' active-hour';
         } else {
