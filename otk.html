@@ -434,22 +434,144 @@
             background-color: #0a84ff;
         }
 
-        /* Compact SLA Badge Styling */
+        /* Compact SLA Badge & Interactive Dropdown Styling */
+        .sla-dropdown-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
         .sla-badge {
             background-color: #e6f4ea;
             color: #137333;
-            padding: 1px 6px;
+            padding: 2px 7px;
             border-radius: 3px;
             font-weight: 700;
             font-size: 12px;
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
             border: 1px solid #ceead6;
             white-space: nowrap;
+            cursor: pointer;
+            user-select: none;
+            transition: filter 0.15s ease;
+        }
+        .sla-badge:hover {
+            filter: brightness(0.94);
         }
         .sla-badge.urgent {
             background-color: #fce8e6;
             color: #c5221f;
             border: 1px solid #fad2cf;
+        }
+        .sla-caret {
+            font-size: 9px;
+            opacity: 0.75;
+        }
+
+        .sla-dropdown-menu {
+            display: none;
+            position: absolute;
+            right: 0;
+            top: calc(100% + 5px);
+            z-index: 999;
+            min-width: 215px;
+            background-color: #ffffff;
+            border: 1px solid #94a3b8;
+            border-radius: 6px;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+            text-align: left;
+            color: #0f172a;
+            overflow: hidden;
+        }
+        .sla-dropdown-menu.open {
+            display: block;
+        }
+
+        .sla-menu-header {
+            background-color: #1e293b;
+            color: #ffffff;
+            padding: 6px 10px;
+            font-size: 11px;
+            font-weight: 700;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sla-menu-summary {
+            display: flex;
+            justify-content: space-between;
+            gap: 6px;
+            padding: 5px 10px;
+            background-color: #f1f5f9;
+            border-bottom: 1px solid #cbd5e1;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .sla-sum-neg { color: #dc2626; }
+        .sla-sum-pos { color: #15803d; }
+
+        .sla-menu-list {
+            max-height: 210px;
+            overflow-y: auto;
+            divide-y: 1px solid #f1f5f9;
+        }
+
+        .sla-menu-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 5px 10px;
+            font-size: 12px;
+            border-bottom: 1px solid #f1f5f9;
+            font-variant-numeric: tabular-nums;
+        }
+        .sla-menu-item:last-child {
+            border-bottom: none;
+        }
+        .sla-menu-item.is-negative {
+            background-color: #fef2f2;
+            color: #b91c1c;
+            font-weight: 700;
+        }
+        .sla-menu-item.is-urgent {
+            background-color: #fffbeb;
+            color: #b45309;
+            font-weight: 600;
+        }
+        .sla-menu-item.is-positive {
+            background-color: #ffffff;
+            color: #1e293b;
+        }
+
+        .sla-bucket-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .sla-neg-tag {
+            font-size: 9px;
+            background-color: #fee2e2;
+            color: #dc2626;
+            border: 1px solid #fca5a5;
+            padding: 0 4px;
+            border-radius: 3px;
+            text-transform: uppercase;
+            font-weight: 800;
+        }
+        .sla-bucket-count {
+            font-weight: 700;
+            background-color: #e2e8f0;
+            color: #0f172a;
+            padding: 1px 7px;
+            border-radius: 10px;
+            font-size: 11px;
+        }
+        .sla-menu-item.is-negative .sla-bucket-count {
+            background-color: #dc2626;
+            color: #ffffff;
         }
     </style>
 </head>
@@ -505,6 +627,30 @@ let lastResults = [];
 let currentScheduleFilter = 'all';
 let currentViewMode = 'list'; // Default View: 'list' or 'card'
 let excludedCSR1Agents = new Set(); // Stores absent/on-leave CSR 1 agents
+
+// Close any open SLA dropdown when clicking outside
+document.addEventListener('click', (e) => {
+    if (!e.target.closest('.sla-dropdown-wrapper')) {
+        document.querySelectorAll('.sla-dropdown-menu.open').forEach(menu => {
+            menu.classList.remove('open');
+        });
+    }
+});
+
+function toggleSlaDropdown(event, menuId) {
+    event.stopPropagation();
+    const targetMenu = document.getElementById(menuId);
+    if (!targetMenu) return;
+
+    const isAlreadyOpen = targetMenu.classList.contains('open');
+    document.querySelectorAll('.sla-dropdown-menu.open').forEach(menu => {
+        menu.classList.remove('open');
+    });
+
+    if (!isAlreadyOpen) {
+        targetMenu.classList.add('open');
+    }
+}
 
 // Agent Shift Schedules (MNL TIME)
 const AGENT_TIMES = {
@@ -887,6 +1033,44 @@ function extractRefTimeFromFilename(fileObj, rows) {
     return Date.now();
 }
 
+/**
+ * Groups an agent's sorted slaList into distinct SLA label buckets (e.g. "-2h - 4", "23m - 23", "8h - 100")
+ * ordered from lowest/most negative SLA to highest remaining SLA.
+ */
+function buildSlaBreakdown(slaList) {
+    if (!slaList || slaList.length === 0) {
+        return { buckets: [], negCount: 0, posCount: 0 };
+    }
+
+    const bucketMap = new Map();
+    let negCount = 0;
+    let posCount = 0;
+
+    slaList.forEach(item => {
+        const isNeg = item.minutes < 0 || item.label.startsWith('-');
+        if (isNeg) negCount++;
+        else posCount++;
+
+        if (!bucketMap.has(item.label)) {
+            bucketMap.set(item.label, {
+                label: item.label,
+                count: 0,
+                minMinutes: item.minutes,
+                isNegative: isNeg,
+                isUrgent: !isNeg && item.minutes <= 60
+            });
+        }
+        const entry = bucketMap.get(item.label);
+        entry.count++;
+        if (item.minutes < entry.minMinutes) {
+            entry.minMinutes = item.minutes;
+        }
+    });
+
+    const buckets = Array.from(bucketMap.values()).sort((a, b) => a.minMinutes - b.minMinutes);
+    return { buckets, negCount, posCount };
+}
+
 async function processCSVs() {
     const openFile = document.getElementById('openFile').files[0];
     const cooloffFile = document.getElementById('cooloffFile').files[0];
@@ -1006,6 +1190,8 @@ async function processCSVs() {
             if (slaList[0].minutes <= 60) isUrgent = true;
         }
 
+        const slaBreakdown = buildSlaBreakdown(slaList);
+
         return {
             agent,
             shiftTime: AGENT_TIMES[agent] || "",
@@ -1016,7 +1202,10 @@ async function processCSVs() {
             needed,
             slaSummary,
             isUrgent,
-            totalProcessed
+            totalProcessed,
+            slaBuckets: slaBreakdown.buckets,
+            slaNegCount: slaBreakdown.negCount,
+            slaPosCount: slaBreakdown.posCount
         };
     });
 
@@ -1084,6 +1273,7 @@ function exportForTampermonkey() {
 /* COPY ONLY THE TABLE / GRID ELEMENT ITSELF (EXCLUDES TITLES, CSR 2, & NEEDED TICKETS) */
 async function copyViewImageToClipboard() {
     const btn = document.getElementById('copyImgBtnMain');
+    document.querySelectorAll('.sla-dropdown-menu.open').forEach(m => m.classList.remove('open'));
     
     // Target strictly the primary table or primary grid element
     const targetElement = currentViewMode === 'list' 
@@ -1104,7 +1294,7 @@ async function copyViewImageToClipboard() {
             logging: false,
             useCORS: true,
             onclone: (clonedDoc) => {
-                clonedDoc.querySelectorAll('.needed-col, .needed-stat').forEach(el => {
+                clonedDoc.querySelectorAll('.needed-col, .needed-stat, .sla-caret').forEach(el => {
                     el.style.display = 'none';
                 });
             }
@@ -1138,6 +1328,7 @@ async function copyViewImageToClipboard() {
 /* COPY LEFTOVER TICKETS IMAGE (ONLY ASSIGNEE, OPEN TICKETS, AND SLA) */
 async function copyLeftoverTicketsToClipboard() {
     const btn = document.getElementById('copyLeftoverBtn');
+    document.querySelectorAll('.sla-dropdown-menu.open').forEach(m => m.classList.remove('open'));
     
     const targetElement = currentViewMode === 'list' 
         ? document.getElementById('primaryTable') 
@@ -1162,7 +1353,7 @@ async function copyLeftoverTicketsToClipboard() {
                     clonedTable.style.width = 'auto';
                     clonedTable.style.minWidth = '460px';
                 }
-                clonedDoc.querySelectorAll('.cooloff-col, .disputed-col, .agentsticket-col, .needed-col, .cooloff-stat, .disputed-stat, .agentsticket-stat, .needed-stat').forEach(el => {
+                clonedDoc.querySelectorAll('.cooloff-col, .disputed-col, .agentsticket-col, .needed-col, .cooloff-stat, .disputed-stat, .agentsticket-stat, .needed-stat, .sla-caret').forEach(el => {
                     el.style.display = 'none';
                 });
                 clonedDoc.querySelectorAll('.open-stat').forEach(el => {
@@ -1200,6 +1391,7 @@ async function copyLeftoverTicketsToClipboard() {
 async function copySingleCardImage(btnElement, cardId) {
     const card = document.getElementById(cardId);
     if (!card) return;
+    document.querySelectorAll('.sla-dropdown-menu.open').forEach(m => m.classList.remove('open'));
 
     const originalText = btnElement.textContent;
 
@@ -1214,7 +1406,7 @@ async function copySingleCardImage(btnElement, cardId) {
             logging: false,
             useCORS: true,
             onclone: (clonedDoc) => {
-                clonedDoc.querySelectorAll('.needed-col, .needed-stat').forEach(el => {
+                clonedDoc.querySelectorAll('.needed-col, .needed-stat, .sla-caret').forEach(el => {
                     el.style.display = 'none';
                 });
             }
@@ -1248,6 +1440,52 @@ async function copySingleCardImage(btnElement, cardId) {
     }
 }
 
+/* GENERATES CLICKABLE SLA BADGE + BREAKDOWN DROPDOWN MENU */
+function renderSlaDropdownHTML(r, uniquePrefix) {
+    if (r.slaSummary === "-" || !r.slaBuckets || r.slaBuckets.length === 0) {
+        return '<span style="color: #9ca3af;">-</span>';
+    }
+
+    let badgeClass = r.isUrgent ? 'sla-badge urgent' : 'sla-badge';
+    let menuId = 'sla_menu_' + uniquePrefix;
+
+    let itemsHtml = r.slaBuckets.map(b => {
+        let itemCls = 'sla-menu-item is-positive';
+        let negTag = '';
+        if (b.isNegative) {
+            itemCls = 'sla-menu-item is-negative';
+            negTag = '<span class="sla-neg-tag">Negative</span>';
+        } else if (b.isUrgent) {
+            itemCls = 'sla-menu-item is-urgent';
+        }
+
+        return '<div class="' + itemCls + '">' +
+            '<span class="sla-bucket-label"><span>' + b.label + '</span>' + negTag + '</span>' +
+            '<span class="sla-bucket-count">' + b.count + '</span>' +
+        '</div>';
+    }).join('');
+
+    return '<div class="sla-dropdown-wrapper">' +
+        '<span class="' + badgeClass + '" onclick="toggleSlaDropdown(event, \'' + menuId + '\')" title="Click to view SLA ticket breakdown">' +
+            '<span>' + r.slaSummary + '</span>' +
+            '<span class="sla-caret" data-html2canvas-ignore="true">▼</span>' +
+        '</span>' +
+        '<div class="sla-dropdown-menu" id="' + menuId + '" data-html2canvas-ignore="true" onclick="event.stopPropagation()">' +
+            '<div class="sla-menu-header">' +
+                '<span>' + r.agent + '</span>' +
+                '<span>' + (r.slaNegCount + r.slaPosCount) + ' Open</span>' +
+            '</div>' +
+            '<div class="sla-menu-summary">' +
+                '<span class="sla-sum-neg">Negative: ' + r.slaNegCount + '</span>' +
+                '<span class="sla-sum-pos">Active: ' + r.slaPosCount + '</span>' +
+            '</div>' +
+            '<div class="sla-menu-list">' +
+                itemsHtml +
+            '</div>' +
+        '</div>' +
+    '</div>';
+}
+
 /* 1. GENERATES TABLE/LIST VIEW HTML */
 function generateTableHTML(dataList, tableId, isCSR1 = false) {
     let html = '<table id="' + tableId + '">' +
@@ -1264,14 +1502,11 @@ function generateTableHTML(dataList, tableId, isCSR1 = false) {
         '</thead>' +
         '<tbody>';
 
-    dataList.forEach(r => {
+    dataList.forEach((r, idx) => {
         let neededColor = r.needed < 0 ? '#dc2626' : '#16a34a';
-        let badgeClass = r.isUrgent ? 'sla-badge urgent' : 'sla-badge';
         let agentsTicket = r.open + r.disp;
 
-        let slaHtml = r.slaSummary !== "-" 
-            ? '<span class="' + badgeClass + '">' + r.slaSummary + '</span>' 
-            : '<span style="color: #9ca3af;">-</span>';
+        let slaHtml = renderSlaDropdownHTML(r, tableId + '_' + idx);
 
         let removeBtn = isCSR1 
             ? '<button data-html2canvas-ignore="true" class="btn-remove-agent" onclick="removeCSR1Agent(\'' + r.agent.replace(/'/g, "\\'") + '\')" title="Remove agent (Absent/Leave)">✕</button>' 
@@ -1307,12 +1542,9 @@ function generateCardViewHTML(dataList, gridId, isCSR1 = false) {
 
     dataList.forEach((r, idx) => {
         let neededColor = r.needed < 0 ? '#dc2626' : '#16a34a';
-        let badgeClass = r.isUrgent ? 'sla-badge urgent' : 'sla-badge';
         let agentsTicket = r.open + r.disp;
 
-        let slaHtml = r.slaSummary !== "-" 
-            ? '<span class="' + badgeClass + '">' + r.slaSummary + '</span>' 
-            : '<span style="color: #9ca3af;">-</span>';
+        let slaHtml = renderSlaDropdownHTML(r, gridId + '_' + idx);
 
         const cardId = gridId + '_card_' + idx;
 
