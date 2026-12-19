@@ -34,7 +34,7 @@
     input[type="file"] { display: none; }
     input[type="number"] { padding: 4px 6px; border: 1px solid var(--border-color); border-radius: 4px; font-size: 11px; background: #080808; color: var(--text-main); width: 60px; height: 32px; }
     button { background: var(--brand-beige); color: #080808; border: none; padding: 0 14px; border-radius: 4px; cursor: pointer; font-weight: 700; font-size: 11px; height: 32px; }
-    .btn-test { background: #334155; color: #fff; }
+    .btn-download { background: #15803d; color: #fff; }
     .btn-copy { background: #0284c7; color: #fff; margin-left: auto; }
     #status { margin-bottom: 8px; font-weight: 600; font-size: 11px; }
     .table-container { width: 100%; overflow-x: auto; background: #fff; }
@@ -54,7 +54,7 @@
 <body>
   <div class="brand-header">
     <div class="brand-title">ATOMS Daily Tracker — Admin Console</div>
-    <div class="status-badge"><span class="status-dot"></span><span>Broadcaster Ready</span></div>
+    <div class="status-badge"><span class="status-dot"></span><span>GitHub Local Mode</span></div>
   </div>
   <div class="card">
     <div class="card-title">Daily Ticket Summary Processor (3PD vs Live Remake Split)</div>
@@ -70,8 +70,8 @@
         <label><b>Target Day (PHT Date):</b></label>
         <input type="number" id="targetDay" min="1" max="31" placeholder="Auto">
       </div>
-      <button onclick="processCSV()">Process & Broadcast to TV</button>
-      <button type="button" class="btn-test" onclick="testNetworkConnection()">Test TV Link</button>
+      <button onclick="processCSV()">Process & Update Local Viewer</button>
+      <button type="button" class="btn-download" onclick="downloadReportJSON()">Download live-report.json</button>
       <button class="btn-copy" id="copyBtn" onclick="copyTableToClipboard()">Copy Image</button>
     </div>
     <div id="status"></div>
@@ -82,50 +82,7 @@
   <div class="brand-footer">ATOMS Operations © 2026</div>
 
 <script>
-const SYNC_RELAY_URL = "https://script.google.com/a/macros/awesomecx.com/s/AKfycbyiTTUZmGHBAMgBIPcNTACBmaCR8ZsgflpVE0WycGg1eHr4H6rH90U9BWDp5qAqxCLw/exec";
-
-async function broadcastPayload(payload) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
-  try {
-    // text/plain avoids CORS preflight on Apps Script web apps while sending raw JSON
-    const res = await fetch(SYNC_RELAY_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload),
-      signal: controller.signal
-    });
-    clearTimeout(timer);
-    if (!res.ok) throw new Error(`Relay HTTP ${res.status}`);
-    const text = await res.text();
-    try {
-      const parsed = JSON.parse(text);
-      if (parsed && parsed.ok === false) throw new Error(parsed.error || "Relay rejected payload");
-    } catch (parseErr) {
-      if (text.includes("Accounts") || text.includes("Sign in") || text.includes("<!DOCTYPE html>")) {
-        throw new Error("Apps Script requires Google sign-in / domain access");
-      }
-    }
-    return { success: true };
-  } catch (err) {
-    clearTimeout(timer);
-    throw new Error(err && err.message ? err.message : "Relay failed");
-  }
-}
-
-async function testNetworkConnection() {
-  const statusDiv = document.getElementById("status");
-  statusDiv.style.color = "var(--brand-beige)";
-  statusDiv.textContent = "Testing TV relay link...";
-  try {
-    await broadcastPayload({ ping: true, time: Date.now() });
-    statusDiv.style.color = "#22c55e";
-    statusDiv.textContent = "TV relay reachable.";
-  } catch (err) {
-    statusDiv.style.color = "#ef4444";
-    statusDiv.textContent = `Relay check failed: ${err.message}`;
-  }
-}
+let latestPayload = null;
 
 function parseCSV(text) {
   const rows = [];
@@ -148,7 +105,7 @@ function parseCSV(text) {
 }
 
 function cleanStr(val) {
-  return val ? val.toString().replace(/^['"\s\ufeff]+|['"\s]+\$/g, "").trim() : "";
+  return val ? val.toString().replace(/^['"\s\ufeff]+|['"\s]+$/g, "").trim() : "";
 }
 
 const dropZone = document.getElementById("dropZone");
@@ -170,7 +127,7 @@ dropZone.addEventListener("drop", e => {
 
 function handleSelectedFile(file) {
   dropZoneText.innerHTML = `Loaded: <span>${file.name}</span>`;
-  const m = file.name.match(/-(\d{2})-\d{4}\.csv\$/i) || file.name.match(/\d{4}-\d{2}-(\d{2})/);
+  const m = file.name.match(/-(\d{2})-\d{4}\.csv$/i) || file.name.match(/\d{4}-\d{2}-(\d{2})/);
   if (m && !targetDayInput.value) targetDayInput.value = parseInt(m[1], 10);
 }
 
@@ -241,7 +198,7 @@ function processCSV() {
   if (!fileInput.files.length) return alert("Please select or drop a CSV file first!");
 
   const reader = new FileReader();
-  reader.onload = async function(e) {
+  reader.onload = function(e) {
     try {
       const parsed = parseCSV(e.target.result);
       if (isNaN(targetDay)) {
@@ -256,24 +213,32 @@ function processCSV() {
         return renderTable([]);
       }
       renderTable(summary);
-      const payload = {
+      latestPayload = {
         v: 2, day: targetDay,
         updatedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
         r: summary.map(x => [x.name, x.s3, x.d3, x.r3, x.e3, x.disp3, x.win3, x.sl, x.dl, x.rl, x.displ, x.winl])
       };
-      localStorage.setItem("atom_tracker_live_data", JSON.stringify(payload));
-      try { new BroadcastChannel("atom_tracker_live_channel").postMessage(payload); } catch (_) {}
-      statusDiv.style.color = "var(--brand-beige)";
-      statusDiv.textContent = `Broadcasting ${summary.length} agents...`;
-      await broadcastPayload(payload);
+      localStorage.setItem("atom_tracker_live_data", JSON.stringify(latestPayload));
+      try { new BroadcastChannel("atom_tracker_live_channel").postMessage(latestPayload); } catch (_) {}
       statusDiv.style.color = "#22c55e";
-      statusDiv.textContent = `Processed Day ${targetDay} (${summary.length} agents) and broadcast live.`;
+      statusDiv.textContent = `Processed Day ${targetDay} (${summary.length} agents). Same-browser viewers updated; click "Download live-report.json" to commit for TVs.`;
     } catch (err) {
       statusDiv.style.color = "#ef4444";
-      statusDiv.textContent = `Local preview saved, cloud broadcast failed: ${err.message}`;
+      statusDiv.textContent = `CSV error: ${err.message}`;
     }
   };
   reader.readAsText(fileInput.files[0]);
+}
+
+function downloadReportJSON() {
+  if (!latestPayload) return alert("Process a CSV file first!");
+  const blob = new Blob([JSON.stringify(latestPayload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "live-report.json";
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 function renderTable(data) {
