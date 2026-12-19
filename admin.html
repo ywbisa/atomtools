@@ -62,7 +62,7 @@
       <div class="control-group">
         <label><b>Upload CSV File:</b></label>
         <div class="drop-zone" id="dropZone">
-          <div class="drop-zone-text" id="dropZoneText">Drag &amp; drop CSV here or <span>browse</span></div>
+          <div class="drop-zone-text" id="dropZoneText">Drag & drop CSV here or <span>browse</span></div>
           <input type="file" id="csvFile" accept=".csv">
         </div>
       </div>
@@ -70,7 +70,7 @@
         <label><b>Target Day (PHT Date):</b></label>
         <input type="number" id="targetDay" min="1" max="31" placeholder="Auto">
       </div>
-      <button onclick="processCSV()">Process &amp; Broadcast to TV</button>
+      <button onclick="processCSV()">Process & Broadcast to TV</button>
       <button type="button" class="btn-test" onclick="testNetworkConnection()">Test TV Link</button>
       <button class="btn-copy" id="copyBtn" onclick="copyTableToClipboard()">Copy Image</button>
     </div>
@@ -79,15 +79,12 @@
       <p style="font-size: 11px; color: var(--text-muted); background: var(--card-bg); padding: 5px;">Upload or drop a CSV file above to process records.</p>
     </div>
   </div>
-  <div class="brand-footer">ATOMS Operations &copy; 2026</div>
+  <div class="brand-footer">ATOMS Operations © 2026</div>
 
 <script>
 const SYNC_RELAY_URL = "https://script.google.com/a/macros/awesomecx.com/s/AKfycbyiTTUZmGHBAMgBIPcNTACBmaCR8ZsgflpVE0WycGg1eHr4H6rH90U9BWDp5qAqxCLw/exec";
 
 async function broadcastPayload(payload) {
-  if (!SYNC_RELAY_URL.startsWith("https://")) {
-    throw new Error("Set SYNC_RELAY_URL to your Google Apps Script /exec URL");
-  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
   try {
@@ -100,6 +97,15 @@ async function broadcastPayload(payload) {
     });
     clearTimeout(timer);
     if (!res.ok) throw new Error(`Relay HTTP ${res.status}`);
+    const text = await res.text();
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed && parsed.ok === false) throw new Error(parsed.error || "Relay rejected payload");
+    } catch (parseErr) {
+      if (text.includes("Accounts") || text.includes("Sign in") || text.includes("<!DOCTYPE html>")) {
+        throw new Error("Apps Script requires Google sign-in / domain access");
+      }
+    }
     return { success: true };
   } catch (err) {
     clearTimeout(timer);
@@ -142,7 +148,7 @@ function parseCSV(text) {
 }
 
 function cleanStr(val) {
-  return val ? val.toString().replace(/^['"\s\ufeff]+|['"\s]+$/g, "").trim() : "";
+  return val ? val.toString().replace(/^['"\s\ufeff]+|['"\s]+\$/g, "").trim() : "";
 }
 
 const dropZone = document.getElementById("dropZone");
@@ -164,7 +170,7 @@ dropZone.addEventListener("drop", e => {
 
 function handleSelectedFile(file) {
   dropZoneText.innerHTML = `Loaded: <span>${file.name}</span>`;
-  const m = file.name.match(/-(\d{2})-\d{4}\.csv$/i) || file.name.match(/\d{4}-\d{2}-(\d{2})/);
+  const m = file.name.match(/-(\d{2})-\d{4}\.csv\$/i) || file.name.match(/\d{4}-\d{2}-(\d{2})/);
   if (m && !targetDayInput.value) targetDayInput.value = parseInt(m[1], 10);
 }
 
