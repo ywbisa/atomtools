@@ -68,7 +68,7 @@
     </div>
     <div class="table-container" id="output"><div class="empty-state">Waiting for report upload from Admin...</div></div>
   </div>
-  <div class="brand-footer">ATOMS Operations &bull; Real-Time Operations Display &copy; 2026</div>
+  <div class="brand-footer">ATOMS Operations • Real-Time Operations Display © 2026</div>
 
 <script>
 const SYNC_RELAY_URL = "https://script.google.com/a/macros/awesomecx.com/s/AKfycbyiTTUZmGHBAMgBIPcNTACBmaCR8ZsgflpVE0WycGg1eHr4H6rH90U9BWDp5qAqxCLw/exec";
@@ -83,7 +83,7 @@ function checkLocalCache() {
 }
 
 function pollRelay() {
-  if (isPolling || !SYNC_RELAY_URL.startsWith("https://")) return;
+  if (isPolling) return;
   isPolling = true;
   fetch(`${SYNC_RELAY_URL}?_t=${Date.now()}`, { cache: "no-store" })
     .then(r => r.ok ? r.text() : "")
