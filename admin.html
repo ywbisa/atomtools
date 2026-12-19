@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ATOM Daily Tracker - Admin</title>
-  
+
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23121212'/><text x='50%' y='68%' font-family='sans-serif' font-weight='900' font-size='52' fill='%23D1C2A5'>DT</text></svg>">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
@@ -29,9 +29,9 @@
 
     * { box-sizing: border-box; }
 
-    body { 
-      font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
-      background-color: var(--bg-color); 
+    body {
+      font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-color);
       color: var(--text-main);
       margin: 0;
       padding: 10px;
@@ -82,13 +82,13 @@
       box-shadow: 0 0 4px #3b82f6;
     }
 
-    .card { 
-      background: var(--card-bg); 
-      padding: 12px; 
-      border-radius: 6px; 
+    .card {
+      background: var(--card-bg);
+      padding: 12px;
+      border-radius: 6px;
       border: 1px solid var(--border-color);
       width: 100%;
-      max-width: 1440px; 
+      max-width: 1440px;
       margin-bottom: 12px;
     }
 
@@ -113,81 +113,81 @@
       border-radius: 1px;
     }
 
-    .controls { 
-      display: flex; 
-      gap: 10px; 
-      align-items: flex-end; 
-      margin-bottom: 10px; 
-      background: #141414; 
-      padding: 8px 10px; 
-      border-radius: 4px; 
-      border: 1px solid var(--border-color); 
+    .controls {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+      margin-bottom: 10px;
+      background: #141414;
+      padding: 8px 10px;
+      border-radius: 4px;
+      border: 1px solid var(--border-color);
       flex-wrap: wrap;
     }
 
-    .control-group { 
-      display: flex; 
-      flex-direction: column; 
-      gap: 3px; 
-      font-size: 10px; 
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 10px;
       color: var(--text-muted);
     }
 
-    .drop-zone { 
-      border: 1px dashed #3a3a3c; 
-      border-radius: 4px; 
-      padding: 4px 10px; 
-      text-align: center; 
-      background-color: #080808; 
-      cursor: pointer; 
-      transition: all 0.2s ease; 
-      display: flex; 
-      flex-direction: column; 
-      align-items: center; 
-      justify-content: center; 
-      min-width: 180px; 
+    .drop-zone {
+      border: 1px dashed #3a3a3c;
+      border-radius: 4px;
+      padding: 4px 10px;
+      text-align: center;
+      background-color: #080808;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 180px;
       height: 32px;
     }
 
-    .drop-zone:hover, .drop-zone.dragover { 
-      border-color: var(--brand-beige); 
-      background-color: #141414; 
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--brand-beige);
+      background-color: #141414;
     }
 
-    .drop-zone-text { 
-      font-size: 10px; 
-      color: var(--text-muted); 
+    .drop-zone-text {
+      font-size: 10px;
+      color: var(--text-muted);
     }
 
-    .drop-zone-text span { 
-      color: var(--brand-beige); 
-      font-weight: 600; 
+    .drop-zone-text span {
+      color: var(--brand-beige);
+      font-weight: 600;
     }
 
     input[type="file"] { display: none; }
 
-    input[type="number"] { 
-      padding: 4px 6px; 
-      border: 1px solid var(--border-color); 
-      border-radius: 4px; 
-      font-size: 11px; 
-      background-color: #080808; 
-      color: var(--text-main); 
-      width: 60px; 
-      height: 32px; 
+    input[type="number"] {
+      padding: 4px 6px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      font-size: 11px;
+      background-color: #080808;
+      color: var(--text-main);
+      width: 60px;
+      height: 32px;
       outline: none;
     }
 
-    button { 
-      background-color: var(--brand-beige); 
-      color: #080808; 
-      border: none; 
-      padding: 0 14px; 
-      border-radius: 4px; 
-      cursor: pointer; 
-      font-weight: 700; 
-      font-size: 11px; 
-      height: 32px; 
+    button {
+      background-color: var(--brand-beige);
+      color: #080808;
+      border: none;
+      padding: 0 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 11px;
+      height: 32px;
       transition: opacity 0.2s ease;
     }
 
@@ -198,51 +198,51 @@
       color: #ffffff;
     }
 
-    .btn-copy { 
-      background-color: #0284c7; 
-      color: #ffffff; 
+    .btn-copy {
+      background-color: #0284c7;
+      color: #ffffff;
       margin-left: auto;
     }
 
-    #status { 
-      margin-bottom: 8px; 
-      font-weight: 600; 
-      font-size: 11px; 
+    #status {
+      margin-bottom: 8px;
+      font-weight: 600;
+      font-size: 11px;
       line-height: 1.4;
     }
 
-    .table-container { 
-      width: 100%; 
-      overflow-x: auto; 
+    .table-container {
+      width: 100%;
+      overflow-x: auto;
       background-color: #ffffff;
     }
 
-    table { 
-      width: 100%; 
-      border-collapse: separate; 
-      border-spacing: 0; 
-      background-color: #ffffff; 
-      border-top: 1px solid var(--gs-border); 
-      border-left: 1px solid var(--gs-border); 
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      background-color: #ffffff;
+      border-top: 1px solid var(--gs-border);
+      border-left: 1px solid var(--gs-border);
       font-family: Arial, sans-serif;
     }
 
-    th, td { 
-      border-right: 1px solid var(--gs-border); 
-      border-bottom: 1px solid var(--gs-border); 
-      padding: 5px 6px; 
-      text-align: center !important; 
-      font-size: 12px; 
-      line-height: 1.25; 
-      color: var(--gs-text); 
+    th, td {
+      border-right: 1px solid var(--gs-border);
+      border-bottom: 1px solid var(--gs-border);
+      padding: 5px 6px;
+      text-align: center !important;
+      font-size: 12px;
+      line-height: 1.25;
+      color: var(--gs-text);
       font-variant-numeric: tabular-nums;
     }
 
-    th { 
-      background-color: var(--gs-header-3pd-bg) !important; 
-      color: #ffffff !important; 
-      padding: 6px 6px; 
-      font-weight: bold !important; 
+    th {
+      background-color: var(--gs-header-3pd-bg) !important;
+      color: #ffffff !important;
+      padding: 6px 6px;
+      font-weight: bold !important;
       font-size: 11px;
     }
 
@@ -250,11 +250,11 @@
       background-color: var(--gs-header-live-bg) !important;
     }
 
-    th.assignee-header { 
-      background-color: var(--gs-header-assignee-bg) !important; 
-      color: #000000 !important; 
-      font-style: italic; 
-      font-weight: bold !important; 
+    th.assignee-header {
+      background-color: var(--gs-header-assignee-bg) !important;
+      color: #000000 !important;
+      font-style: italic;
+      font-weight: bold !important;
       text-align: left !important;
     }
 
@@ -266,33 +266,33 @@
     tr:nth-child(odd) td { background-color: var(--gs-row-odd); }
     tr:hover td { background-color: #e8f0fe; }
 
-    .text-left { 
-      text-align: left !important; 
-      font-weight: 700 !important; 
+    .text-left {
+      text-align: left !important;
+      font-weight: 700 !important;
       color: #000000 !important;
       white-space: nowrap;
     }
 
-    .summary-row td { 
-      font-weight: 700 !important; 
-      background-color: var(--gs-total-bg) !important; 
-      color: #000000 !important; 
-      border-top: 2px solid #000000 !important; 
-      border-bottom: 2px solid #000000 !important; 
-      padding: 6px 6px; 
+    .summary-row td {
+      font-weight: 700 !important;
+      background-color: var(--gs-total-bg) !important;
+      color: #000000 !important;
+      border-top: 2px solid #000000 !important;
+      border-bottom: 2px solid #000000 !important;
+      padding: 6px 6px;
       text-align: center !important;
     }
 
-    .summary-row td.text-left { 
-      font-weight: 700 !important; 
+    .summary-row td.text-left {
+      font-weight: 700 !important;
       text-align: left !important;
     }
 
-    .brand-footer { 
-      margin-top: 16px; 
-      font-size: 10px; 
-      color: var(--text-muted); 
-      letter-spacing: 1px; 
+    .brand-footer {
+      margin-top: 16px;
+      font-size: 10px;
+      color: var(--text-muted);
+      letter-spacing: 1px;
       text-transform: uppercase;
     }
   </style>
@@ -339,38 +339,31 @@
   </div>
 
 <script>
-const SYNC_TOPIC = "ywbisa_tracker_live_sync";
+const SYNC_TOPIC = "ywbisa_atom_wallboard_v2";
 
 async function broadcastPayload(payload) {
   const payloadStr = JSON.stringify(payload);
-  const endpoints = [
-    `https://ntfy.sh/${SYNC_TOPIC}`,
-    `https://push.ox2.fr/${SYNC_TOPIC}`
-  ];
+  const url = `https://ntfy.sh/${SYNC_TOPIC}`;
 
-  let lastErr = null;
-  for (const url of endpoints) {
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 6000);
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 6000);
 
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain' },
-        body: payloadStr,
-        signal: controller.signal
-      });
-      clearTimeout(timeoutId);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      body: payloadStr,
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
 
-      if (res.ok) {
-        return { success: true, url };
-      }
-    } catch(err) {
-      lastErr = err;
+    if (!res.ok) {
+      throw new Error(`ntfy.sh returned HTTP ${res.status}`);
     }
+    return { success: true, url };
+  } catch (err) {
+    clearTimeout(timeoutId);
+    throw new Error(err ? err.message : "Cloud relay unavailable");
   }
-
-  throw new Error(lastErr ? lastErr.message : "Cloud relay unavailable");
 }
 
 async function testNetworkConnection() {
@@ -383,9 +376,9 @@ async function testNetworkConnection() {
     const res = await broadcastPayload(pingPayload);
     statusDiv.style.color = "#22c55e";
     statusDiv.textContent = `✅ TV Relay Connection Active (Connected via ${res.url})`;
-  } catch(err) {
+  } catch (err) {
     statusDiv.style.color = "#ef4444";
-    statusDiv.textContent = `❌ Cloud connection timed out on this Wi-Fi (${err.message}).`;
+    statusDiv.textContent = `❌ Cloud broadcast failed (${err.message}).`;
   }
 }
 
@@ -429,7 +422,7 @@ function parseCSV(text) {
 
 function cleanStr(val) {
   if (!val) return '';
-  return val.toString().replace(/^['"\s\ufeff]+|['"\s]+\$/g, '').trim();
+  return val.toString().replace(/^['"\s\ufeff]+|['"\s]+$/g, '').trim();
 }
 
 const dropZone = document.getElementById('dropZone');
@@ -473,7 +466,7 @@ dropZone.addEventListener('drop', (e) => {
 
 function handleSelectedFile(file) {
   dropZoneText.innerHTML = `Loaded: <span>${file.name}</span>`;
-  const fnMatch = file.name.match(/-(\d{2})-\d{4}\.csv\$/i) || file.name.match(/\d{4}-\d{2}-(\d{2})/);
+  const fnMatch = file.name.match(/-(\d{2})-\d{4}\.csv$/i) || file.name.match(/\d{4}-\d{2}-(\d{2})/);
   if (fnMatch && !targetDayInput.value) {
     targetDayInput.value = parseInt(fnMatch[1], 10);
   }
@@ -483,7 +476,7 @@ function processCSV() {
   const fileInput = document.getElementById('csvFile');
   let targetDay = parseInt(targetDayInput.value, 10);
   const statusDiv = document.getElementById('status');
-  
+
   if (!fileInput.files.length) {
     alert("Please select or drop a CSV file first!");
     return;
@@ -510,11 +503,10 @@ function processCSV() {
       }
 
       const summaryArray = generateSummary(parsedData, targetDay);
-      
+
       if (summaryArray && summaryArray.length > 0) {
         renderTable(summaryArray);
 
-        // 12-COLUMN COMPACT ARRAY PAYLOAD
         const compactPayload = {
           v: 2,
           day: targetDay,
@@ -536,24 +528,24 @@ function processCSV() {
         };
 
         localStorage.setItem('atom_tracker_live_data', JSON.stringify(compactPayload));
-        try { new BroadcastChannel('atom_tracker_live_channel').postMessage(compactPayload); } catch(err) {}
+        try { new BroadcastChannel('atom_tracker_live_channel').postMessage(compactPayload); } catch (err) {}
 
         statusDiv.textContent = `Broadcasting data for ${summaryArray.length} agents directly to Smart TV...`;
-        
+
         try {
           await broadcastPayload(compactPayload);
           statusDiv.style.color = "#22c55e";
-          statusDiv.textContent = `✅ Processed Day ${targetDay} (${summaryArray.length} agents) and broadcast live! Smart TV will update immediately.`;
-        } catch(err) {
+          statusDiv.textContent = `✅ Processed Day ${targetDay} (${summaryArray.length} agents) and broadcast live!`;
+        } catch (err) {
           statusDiv.style.color = "#ef4444";
-          statusDiv.textContent = `⚠️ Processed locally, but TV broadcast timed out (${err.message}).`;
+          statusDiv.textContent = `⚠️ Processed locally, but TV broadcast failed (${err.message}).`;
         }
       } else {
         statusDiv.style.color = "#ef4444";
         statusDiv.textContent = `⚠️ No records found for Day ${targetDay}.`;
         renderTable([]);
       }
-    } catch(err) {
+    } catch (err) {
       statusDiv.style.color = "#ef4444";
       statusDiv.textContent = "❌ Error processing CSV: " + err.message;
       console.error(err);
@@ -652,12 +644,10 @@ function generateSummary(rows, targetDay) {
 
   return Object.keys(stats).map(name => {
     const s = stats[name];
-    // 3PD Disputed & Winrate (Expired excluded from Disputed)
     const disp3 = s.s3 + s.d3 + s.r3;
     const win3Denom = s.s3 + s.d3;
     const win3 = win3Denom > 0 ? parseFloat((s.s3 / win3Denom * 100).toFixed(2)) : 0.00;
 
-    // Live Remake Disputed & Winrate
     const displ = s.sl + s.dl + s.rl;
     const winlDenom = s.sl + s.dl;
     const winl = winlDenom > 0 ? parseFloat((s.sl / winlDenom * 100).toFixed(2)) : 0.00;
