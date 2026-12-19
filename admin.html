@@ -4,757 +4,306 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ATOM Daily Tracker - Admin</title>
-
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23121212'/><text x='50%' y='68%' font-family='sans-serif' font-weight='900' font-size='52' fill='%23D1C2A5'>DT</text></svg>">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-
   <style>
     :root {
-      --bg-color: #080808;
-      --card-bg: #0d0d0d;
-      --border-color: #222222;
-      --brand-beige: #D1C2A5;
-      --text-main: #EEEEEE;
-      --text-muted: #888888;
-      --gs-header-assignee-bg: #dbe5f1;
-      --gs-header-3pd-bg: #4a6585;
-      --gs-header-live-bg: #3b5978;
-      --gs-header-text: #ffffff;
-      --gs-row-even: #f3f3f3;
-      --gs-row-odd: #ffffff;
-      --gs-border: #d9d9d9;
-      --gs-text: #000000;
+      --bg-color: #080808; --card-bg: #0d0d0d; --border-color: #222222;
+      --brand-beige: #D1C2A5; --text-main: #EEEEEE; --text-muted: #888888;
+      --gs-header-assignee-bg: #dbe5f1; --gs-header-3pd-bg: #4a6585;
+      --gs-header-live-bg: #3b5978; --gs-row-even: #f3f3f3;
+      --gs-row-odd: #ffffff; --gs-border: #d9d9d9; --gs-text: #000000;
       --gs-total-bg: #e0e0e0;
     }
-
     * { box-sizing: border-box; }
-
-    body {
-      font-family: Arial, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: var(--bg-color);
-      color: var(--text-main);
-      margin: 0;
-      padding: 10px;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      font-size: 14px;
-    }
-
-    .brand-header {
-      width: 100%;
-      max-width: 1440px;
-      margin-bottom: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border-color);
-    }
-
-    .brand-title {
-      font-weight: 800;
-      font-size: 16px;
-      letter-spacing: 1.5px;
-      color: var(--brand-beige);
-      text-transform: uppercase;
-    }
-
-    .status-badge {
-      font-size: 10px;
-      color: #3b82f6;
-      background: #141414;
-      padding: 3px 8px;
-      border-radius: 12px;
-      border: 1px solid var(--border-color);
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      font-weight: 600;
-    }
-
-    .status-dot {
-      width: 5px;
-      height: 5px;
-      background-color: #3b82f6;
-      border-radius: 50%;
-      box-shadow: 0 0 4px #3b82f6;
-    }
-
-    .card {
-      background: var(--card-bg);
-      padding: 12px;
-      border-radius: 6px;
-      border: 1px solid var(--border-color);
-      width: 100%;
-      max-width: 1440px;
-      margin-bottom: 12px;
-    }
-
-    .card-title {
-      margin-top: 0;
-      margin-bottom: 10px;
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      color: var(--text-main);
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .card-title::before {
-      content: '';
-      display: inline-block;
-      width: 5px;
-      height: 5px;
-      background-color: var(--brand-beige);
-      border-radius: 1px;
-    }
-
-    .controls {
-      display: flex;
-      gap: 10px;
-      align-items: flex-end;
-      margin-bottom: 10px;
-      background: #141414;
-      padding: 8px 10px;
-      border-radius: 4px;
-      border: 1px solid var(--border-color);
-      flex-wrap: wrap;
-    }
-
-    .control-group {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      font-size: 10px;
-      color: var(--text-muted);
-    }
-
-    .drop-zone {
-      border: 1px dashed #3a3a3c;
-      border-radius: 4px;
-      padding: 4px 10px;
-      text-align: center;
-      background-color: #080808;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-width: 180px;
-      height: 32px;
-    }
-
-    .drop-zone:hover, .drop-zone.dragover {
-      border-color: var(--brand-beige);
-      background-color: #141414;
-    }
-
-    .drop-zone-text {
-      font-size: 10px;
-      color: var(--text-muted);
-    }
-
-    .drop-zone-text span {
-      color: var(--brand-beige);
-      font-weight: 600;
-    }
-
+    body { font-family: Arial, sans-serif; background: var(--bg-color); color: var(--text-main); margin: 0; padding: 10px; min-height: 100vh; display: flex; flex-direction: column; align-items: center; font-size: 14px; }
+    .brand-header, .card { width: 100%; max-width: 1440px; }
+    .brand-header { margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--border-color); }
+    .brand-title { font-weight: 800; font-size: 16px; letter-spacing: 1.5px; color: var(--brand-beige); text-transform: uppercase; }
+    .status-badge { font-size: 10px; color: #3b82f6; background: #141414; padding: 3px 8px; border-radius: 12px; border: 1px solid var(--border-color); display: flex; align-items: center; gap: 5px; font-weight: 600; }
+    .status-dot { width: 5px; height: 5px; background: #3b82f6; border-radius: 50%; }
+    .card { background: var(--card-bg); padding: 12px; border-radius: 6px; border: 1px solid var(--border-color); margin-bottom: 12px; }
+    .card-title { margin: 0 0 10px; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .card-title::before { content: ''; width: 5px; height: 5px; background: var(--brand-beige); border-radius: 1px; }
+    .controls { display: flex; gap: 10px; align-items: flex-end; margin-bottom: 10px; background: #141414; padding: 8px 10px; border-radius: 4px; border: 1px solid var(--border-color); flex-wrap: wrap; }
+    .control-group { display: flex; flex-direction: column; gap: 3px; font-size: 10px; color: var(--text-muted); }
+    .drop-zone { border: 1px dashed #3a3a3c; border-radius: 4px; padding: 4px 10px; background: #080808; cursor: pointer; display: flex; align-items: center; justify-content: center; min-width: 180px; height: 32px; }
+    .drop-zone:hover, .drop-zone.dragover { border-color: var(--brand-beige); background: #141414; }
+    .drop-zone-text { font-size: 10px; color: var(--text-muted); }
+    .drop-zone-text span { color: var(--brand-beige); font-weight: 600; }
     input[type="file"] { display: none; }
-
-    input[type="number"] {
-      padding: 4px 6px;
-      border: 1px solid var(--border-color);
-      border-radius: 4px;
-      font-size: 11px;
-      background-color: #080808;
-      color: var(--text-main);
-      width: 60px;
-      height: 32px;
-      outline: none;
-    }
-
-    button {
-      background-color: var(--brand-beige);
-      color: #080808;
-      border: none;
-      padding: 0 14px;
-      border-radius: 4px;
-      cursor: pointer;
-      font-weight: 700;
-      font-size: 11px;
-      height: 32px;
-      transition: opacity 0.2s ease;
-    }
-
-    button:hover { opacity: 0.85; }
-
-    .btn-test {
-      background-color: #334155;
-      color: #ffffff;
-    }
-
-    .btn-copy {
-      background-color: #0284c7;
-      color: #ffffff;
-      margin-left: auto;
-    }
-
-    #status {
-      margin-bottom: 8px;
-      font-weight: 600;
-      font-size: 11px;
-      line-height: 1.4;
-    }
-
-    .table-container {
-      width: 100%;
-      overflow-x: auto;
-      background-color: #ffffff;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: separate;
-      border-spacing: 0;
-      background-color: #ffffff;
-      border-top: 1px solid var(--gs-border);
-      border-left: 1px solid var(--gs-border);
-      font-family: Arial, sans-serif;
-    }
-
-    th, td {
-      border-right: 1px solid var(--gs-border);
-      border-bottom: 1px solid var(--gs-border);
-      padding: 5px 6px;
-      text-align: center !important;
-      font-size: 12px;
-      line-height: 1.25;
-      color: var(--gs-text);
-      font-variant-numeric: tabular-nums;
-    }
-
-    th {
-      background-color: var(--gs-header-3pd-bg) !important;
-      color: #ffffff !important;
-      padding: 6px 6px;
-      font-weight: bold !important;
-      font-size: 11px;
-    }
-
-    th.live-header {
-      background-color: var(--gs-header-live-bg) !important;
-    }
-
-    th.assignee-header {
-      background-color: var(--gs-header-assignee-bg) !important;
-      color: #000000 !important;
-      font-style: italic;
-      font-weight: bold !important;
-      text-align: left !important;
-    }
-
-    .group-divider {
-      border-left: 2px solid #64748b !important;
-    }
-
-    tr:nth-child(even) td { background-color: var(--gs-row-even); }
-    tr:nth-child(odd) td { background-color: var(--gs-row-odd); }
-    tr:hover td { background-color: #e8f0fe; }
-
-    .text-left {
-      text-align: left !important;
-      font-weight: 700 !important;
-      color: #000000 !important;
-      white-space: nowrap;
-    }
-
-    .summary-row td {
-      font-weight: 700 !important;
-      background-color: var(--gs-total-bg) !important;
-      color: #000000 !important;
-      border-top: 2px solid #000000 !important;
-      border-bottom: 2px solid #000000 !important;
-      padding: 6px 6px;
-      text-align: center !important;
-    }
-
-    .summary-row td.text-left {
-      font-weight: 700 !important;
-      text-align: left !important;
-    }
-
-    .brand-footer {
-      margin-top: 16px;
-      font-size: 10px;
-      color: var(--text-muted);
-      letter-spacing: 1px;
-      text-transform: uppercase;
-    }
+    input[type="number"] { padding: 4px 6px; border: 1px solid var(--border-color); border-radius: 4px; font-size: 11px; background: #080808; color: var(--text-main); width: 60px; height: 32px; }
+    button { background: var(--brand-beige); color: #080808; border: none; padding: 0 14px; border-radius: 4px; cursor: pointer; font-weight: 700; font-size: 11px; height: 32px; }
+    .btn-test { background: #334155; color: #fff; }
+    .btn-copy { background: #0284c7; color: #fff; margin-left: auto; }
+    #status { margin-bottom: 8px; font-weight: 600; font-size: 11px; }
+    .table-container { width: 100%; overflow-x: auto; background: #fff; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; border-top: 1px solid var(--gs-border); border-left: 1px solid var(--gs-border); }
+    th, td { border-right: 1px solid var(--gs-border); border-bottom: 1px solid var(--gs-border); padding: 5px 6px; text-align: center !important; font-size: 12px; color: var(--gs-text); font-variant-numeric: tabular-nums; }
+    th { background: var(--gs-header-3pd-bg) !important; color: #fff !important; font-weight: bold !important; font-size: 11px; }
+    th.live-header { background: var(--gs-header-live-bg) !important; }
+    th.assignee-header { background: var(--gs-header-assignee-bg) !important; color: #000 !important; font-style: italic; text-align: left !important; }
+    .group-divider { border-left: 2px solid #64748b !important; }
+    tr:nth-child(even) td { background: var(--gs-row-even); }
+    tr:nth-child(odd) td { background: var(--gs-row-odd); }
+    .text-left { text-align: left !important; font-weight: 700 !important; white-space: nowrap; }
+    .summary-row td { font-weight: 700 !important; background: var(--gs-total-bg) !important; border-top: 2px solid #000 !important; border-bottom: 2px solid #000 !important; }
+    .brand-footer { margin-top: 16px; font-size: 10px; color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase; }
   </style>
 </head>
 <body>
-
   <div class="brand-header">
     <div class="brand-title">ATOMS Daily Tracker — Admin Console</div>
-    <div class="status-badge">
-      <span class="status-dot"></span>
-      <span>Broadcaster Ready</span>
-    </div>
+    <div class="status-badge"><span class="status-dot"></span><span>Broadcaster Ready</span></div>
   </div>
-
   <div class="card">
     <div class="card-title">Daily Ticket Summary Processor (3PD vs Live Remake Split)</div>
     <div class="controls">
       <div class="control-group">
         <label><b>Upload CSV File:</b></label>
         <div class="drop-zone" id="dropZone">
-          <div class="drop-zone-text" id="dropZoneText">Drag & drop CSV here or <span>browse</span></div>
+          <div class="drop-zone-text" id="dropZoneText">Drag &amp; drop CSV here or <span>browse</span></div>
           <input type="file" id="csvFile" accept=".csv">
         </div>
       </div>
-
       <div class="control-group">
         <label><b>Target Day (PHT Date):</b></label>
-        <input type="number" id="targetDay" value="" min="1" max="31" placeholder="Auto">
+        <input type="number" id="targetDay" min="1" max="31" placeholder="Auto">
       </div>
-
-      <button onclick="processCSV()">Process & Broadcast to TV</button>
+      <button onclick="processCSV()">Process &amp; Broadcast to TV</button>
       <button type="button" class="btn-test" onclick="testNetworkConnection()">Test TV Link</button>
-      <button class="btn-copy" id="copyBtn" onclick="copyTableToClipboard()">📋 Copy Image</button>
+      <button class="btn-copy" id="copyBtn" onclick="copyTableToClipboard()">Copy Image</button>
     </div>
-
     <div id="status"></div>
     <div class="table-container" id="output">
       <p style="font-size: 11px; color: var(--text-muted); background: var(--card-bg); padding: 5px;">Upload or drop a CSV file above to process records.</p>
     </div>
   </div>
-
-  <div class="brand-footer">
-    ATOMS Operations © 2026
-  </div>
+  <div class="brand-footer">ATOMS Operations &copy; 2026</div>
 
 <script>
-const SYNC_TOPIC = "ywbisa_atom_wallboard_v2";
+const SYNC_RELAY_URL = "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
 
 async function broadcastPayload(payload) {
-  const payloadStr = JSON.stringify(payload);
-  const url = `https://ntfy.sh/${SYNC_TOPIC}`;
-
+  if (!SYNC_RELAY_URL.startsWith("https://")) {
+    throw new Error("Set SYNC_RELAY_URL to your Google Apps Script /exec URL");
+  }
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 6000);
-
+  const timer = setTimeout(() => controller.abort(), 8000);
   try {
-    const res = await fetch(url, {
-      method: 'POST',
-      body: payloadStr,
+    // text/plain avoids CORS preflight on Apps Script web apps while sending raw JSON
+    const res = await fetch(SYNC_RELAY_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload),
       signal: controller.signal
     });
-    clearTimeout(timeoutId);
-
-    if (!res.ok) {
-      throw new Error(`ntfy.sh returned HTTP ${res.status}`);
-    }
-    return { success: true, url };
+    clearTimeout(timer);
+    if (!res.ok) throw new Error(`Relay HTTP ${res.status}`);
+    return { success: true };
   } catch (err) {
-    clearTimeout(timeoutId);
-    throw new Error(err ? err.message : "Cloud relay unavailable");
+    clearTimeout(timer);
+    throw new Error(err && err.message ? err.message : "Relay failed");
   }
 }
 
 async function testNetworkConnection() {
-  const statusDiv = document.getElementById('status');
+  const statusDiv = document.getElementById("status");
   statusDiv.style.color = "var(--brand-beige)";
-  statusDiv.textContent = "Testing connection to TV relay...";
-
+  statusDiv.textContent = "Testing TV relay link...";
   try {
-    const pingPayload = { ping: true, time: Date.now() };
-    const res = await broadcastPayload(pingPayload);
+    await broadcastPayload({ ping: true, time: Date.now() });
     statusDiv.style.color = "#22c55e";
-    statusDiv.textContent = `✅ TV Relay Connection Active (Connected via ${res.url})`;
+    statusDiv.textContent = "TV relay reachable.";
   } catch (err) {
     statusDiv.style.color = "#ef4444";
-    statusDiv.textContent = `❌ Cloud broadcast failed (${err.message}).`;
+    statusDiv.textContent = `Relay check failed: ${err.message}`;
   }
 }
 
 function parseCSV(text) {
   const rows = [];
-  let currentRow = [];
-  let currentVal = '';
-  let insideQuotes = false;
-
+  let row = [], val = "", quoted = false;
   for (let i = 0; i < text.length; i++) {
-    const char = text[i];
-    const nextChar = text[i + 1];
-
-    if (char === '"') {
-      if (insideQuotes && nextChar === '"') {
-        currentVal += '"';
-        i++;
-      } else {
-        insideQuotes = !insideQuotes;
-      }
-    } else if (char === ',' && !insideQuotes) {
-      currentRow.push(currentVal.trim());
-      currentVal = '';
-    } else if ((char === '\r' || char === '\n') && !insideQuotes) {
-      if (char === '\r' && nextChar === '\n') i++;
-      currentRow.push(currentVal.trim());
-      if (currentRow.length > 1 || currentRow[0] !== '') rows.push(currentRow);
-      currentRow = [];
-      currentVal = '';
-    } else {
-      currentVal += char;
-    }
+    const ch = text[i], next = text[i + 1];
+    if (ch === '"') {
+      if (quoted && next === '"') { val += '"'; i++; } else { quoted = !quoted; }
+    } else if (ch === "," && !quoted) {
+      row.push(val.trim()); val = "";
+    } else if ((ch === "\r" || ch === "\n") && !quoted) {
+      if (ch === "\r" && next === "\n") i++;
+      row.push(val.trim());
+      if (row.length > 1 || row[0] !== "") rows.push(row);
+      row = []; val = "";
+    } else { val += ch; }
   }
-
-  if (currentVal || currentRow.length > 0) {
-    currentRow.push(currentVal.trim());
-    rows.push(currentRow);
-  }
+  if (val || row.length) { row.push(val.trim()); rows.push(row); }
   return rows;
 }
 
 function cleanStr(val) {
-  if (!val) return '';
-  return val.toString().replace(/^['"\s\ufeff]+|['"\s]+$/g, '').trim();
+  return val ? val.toString().replace(/^['"\s\ufeff]+|['"\s]+$/g, "").trim() : "";
 }
 
-const dropZone = document.getElementById('dropZone');
-const csvFileInput = document.getElementById('csvFile');
-const dropZoneText = document.getElementById('dropZoneText');
-const targetDayInput = document.getElementById('targetDay');
+const dropZone = document.getElementById("dropZone");
+const csvFileInput = document.getElementById("csvFile");
+const dropZoneText = document.getElementById("dropZoneText");
+const targetDayInput = document.getElementById("targetDay");
 
-dropZone.addEventListener('click', () => csvFileInput.click());
-csvFileInput.addEventListener('change', () => {
-  if (csvFileInput.files.length) handleSelectedFile(csvFileInput.files[0]);
-});
-
-['dragenter', 'dragover'].forEach(eventName => {
-  dropZone.addEventListener(eventName, (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    dropZone.classList.add('dragover');
-  }, false);
-});
-
-['dragleave', 'drop'].forEach(eventName => {
-  dropZone.addEventListener(eventName, (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    dropZone.classList.remove('dragover');
-  }, false);
-});
-
-dropZone.addEventListener('drop', (e) => {
-  const dt = e.dataTransfer;
-  const files = dt.files;
-  if (files.length) {
-    if (files[0].name.endsWith('.csv')) {
-      csvFileInput.files = files;
-      handleSelectedFile(files[0]);
-    } else {
-      alert("Please drop a valid .csv file!");
-    }
-  }
+dropZone.addEventListener("click", () => csvFileInput.click());
+csvFileInput.addEventListener("change", () => { if (csvFileInput.files.length) handleSelectedFile(csvFileInput.files[0]); });
+["dragenter", "dragover"].forEach(ev => dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.add("dragover"); }));
+["dragleave", "drop"].forEach(ev => dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.remove("dragover"); }));
+dropZone.addEventListener("drop", e => {
+  const files = e.dataTransfer.files;
+  if (!files.length) return;
+  if (!files[0].name.endsWith(".csv")) return alert("Please drop a valid .csv file!");
+  csvFileInput.files = files;
+  handleSelectedFile(files[0]);
 });
 
 function handleSelectedFile(file) {
   dropZoneText.innerHTML = `Loaded: <span>${file.name}</span>`;
-  const fnMatch = file.name.match(/-(\d{2})-\d{4}\.csv$/i) || file.name.match(/\d{4}-\d{2}-(\d{2})/);
-  if (fnMatch && !targetDayInput.value) {
-    targetDayInput.value = parseInt(fnMatch[1], 10);
-  }
-}
-
-function processCSV() {
-  const fileInput = document.getElementById('csvFile');
-  let targetDay = parseInt(targetDayInput.value, 10);
-  const statusDiv = document.getElementById('status');
-
-  if (!fileInput.files.length) {
-    alert("Please select or drop a CSV file first!");
-    return;
-  }
-
-  statusDiv.style.color = "var(--brand-beige)";
-  statusDiv.textContent = "Processing CSV matching 3PD & Live Remake ticket types...";
-
-  const file = fileInput.files[0];
-  const reader = new FileReader();
-
-  reader.onload = async function(e) {
-    try {
-      const parsedData = parseCSV(e.target.result);
-
-      if (isNaN(targetDay)) {
-        targetDay = autoDetectLatestDay(parsedData);
-        if (targetDay) {
-          targetDayInput.value = targetDay;
-        } else {
-          alert("Please enter a valid day number!");
-          return;
-        }
-      }
-
-      const summaryArray = generateSummary(parsedData, targetDay);
-
-      if (summaryArray && summaryArray.length > 0) {
-        renderTable(summaryArray);
-
-        const compactPayload = {
-          v: 2,
-          day: targetDay,
-          updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
-          r: summaryArray.map(item => [
-            item.name,
-            item.s3,
-            item.d3,
-            item.r3,
-            item.e3,
-            item.disp3,
-            item.win3,
-            item.sl,
-            item.dl,
-            item.rl,
-            item.displ,
-            item.winl
-          ])
-        };
-
-        localStorage.setItem('atom_tracker_live_data', JSON.stringify(compactPayload));
-        try { new BroadcastChannel('atom_tracker_live_channel').postMessage(compactPayload); } catch (err) {}
-
-        statusDiv.textContent = `Broadcasting data for ${summaryArray.length} agents directly to Smart TV...`;
-
-        try {
-          await broadcastPayload(compactPayload);
-          statusDiv.style.color = "#22c55e";
-          statusDiv.textContent = `✅ Processed Day ${targetDay} (${summaryArray.length} agents) and broadcast live!`;
-        } catch (err) {
-          statusDiv.style.color = "#ef4444";
-          statusDiv.textContent = `⚠️ Processed locally, but TV broadcast failed (${err.message}).`;
-        }
-      } else {
-        statusDiv.style.color = "#ef4444";
-        statusDiv.textContent = `⚠️ No records found for Day ${targetDay}.`;
-        renderTable([]);
-      }
-    } catch (err) {
-      statusDiv.style.color = "#ef4444";
-      statusDiv.textContent = "❌ Error processing CSV: " + err.message;
-      console.error(err);
-    }
-  };
-
-  reader.readAsText(file);
+  const m = file.name.match(/-(\d{2})-\d{4}\.csv$/i) || file.name.match(/\d{4}-\d{2}-(\d{2})/);
+  if (m && !targetDayInput.value) targetDayInput.value = parseInt(m[1], 10);
 }
 
 function autoDetectLatestDay(rows) {
   if (!rows || rows.length < 2) return null;
   const headers = rows[0].map(h => cleanStr(h).toLowerCase());
-  let dateIdx = headers.findIndex(h => h.includes('solved') || h.includes('updated'));
+  let dateIdx = headers.findIndex(h => h.includes("solved") || h.includes("updated"));
   if (dateIdx === -1) dateIdx = 10;
-
   let maxDay = null;
   for (let i = 1; i < Math.min(rows.length, 1000); i++) {
-    const val = cleanStr(rows[i][dateIdx]);
-    const m = val.match(/\d{4}-\d{2}-(\d{2})/);
-    if (m) {
-      const d = parseInt(m[1], 10);
-      if (maxDay === null || d > maxDay) maxDay = d;
-    }
+    const m = cleanStr(rows[i][dateIdx]).match(/\d{4}-\d{2}-(\d{2})/);
+    if (m) { const d = parseInt(m[1], 10); if (maxDay === null || d > maxDay) maxDay = d; }
   }
   return maxDay;
 }
 
 function generateSummary(rows, targetDay) {
   if (!rows || rows.length < 2) return null;
-
   const headers = rows[0].map(h => cleanStr(h).toLowerCase());
-  let assigneeIdx = headers.findIndex(h => h.includes('assignee') && !h.includes('updated'));
-  let statusIdx = headers.findIndex(h => h === 'status' || (h.includes('status') && !h.includes('updated')));
-  let typeIdx = headers.findIndex(h => h.includes('dispute type') || h === 'type');
-  let dateIdx = headers.findIndex(h => h.includes('solved'));
-  if (dateIdx === -1) dateIdx = headers.findIndex(h => h.includes('assignee updated') || h.includes('updated'));
-
+  let assigneeIdx = headers.findIndex(h => h.includes("assignee") && !h.includes("updated"));
+  let statusIdx = headers.findIndex(h => h === "status" || (h.includes("status") && !h.includes("updated")));
+  let typeIdx = headers.findIndex(h => h.includes("dispute type") || h === "type");
+  let dateIdx = headers.findIndex(h => h.includes("solved"));
+  if (dateIdx === -1) dateIdx = headers.findIndex(h => h.includes("assignee updated") || h.includes("updated"));
   if (assigneeIdx === -1) assigneeIdx = 2;
   if (statusIdx === -1) statusIdx = 1;
   if (typeIdx === -1) typeIdx = 5;
   if (dateIdx === -1) dateIdx = 10;
 
   const stats = {};
-
   for (let i = 1; i < rows.length; i++) {
     const row = rows[i];
     if (!row || row.length <= Math.max(assigneeIdx, statusIdx, typeIdx, dateIdx)) continue;
-
     const assignee = cleanStr(row[assigneeIdx]);
-    const status = cleanStr(row[statusIdx]);
-    const disputeType = cleanStr(row[typeIdx]).toUpperCase();
-    const updatedStr = cleanStr(row[dateIdx]);
-
-    if (!assignee || assignee === '-' || assignee === "'-") continue;
-
-    let rowDay = null;
-    if (updatedStr) {
-      const matchIso = updatedStr.match(/\d{4}-\d{2}-(\d{2})/);
-      if (matchIso) {
-        rowDay = parseInt(matchIso[1], 10);
-      } else {
-        const match = updatedStr.match(/-\d{2}-?(\d{2})/);
-        if (match) {
-          rowDay = parseInt(match[1], 10);
-        } else {
-          const parsedDate = new Date(updatedStr);
-          if (!isNaN(parsedDate.getTime())) rowDay = parsedDate.getDate();
-        }
-      }
-    }
+    if (!assignee || assignee === "-" || assignee === "'-") continue;
+    const mIso = cleanStr(row[dateIdx]).match(/\d{4}-\d{2}-(\d{2})/);
+    const rowDay = mIso ? parseInt(mIso[1], 10) : null;
     if (rowDay !== targetDay) continue;
 
-    if (!stats[assignee]) {
-      stats[assignee] = {
-        s3: 0, d3: 0, r3: 0, e3: 0,
-        sl: 0, dl: 0, rl: 0, el: 0
-      };
-    }
-
-    const lowerStatus = status.toLowerCase();
-    const isLive = (disputeType === 'REPREP');
-    const is3PD = (disputeType.includes('ERROR_CHAR') || disputeType.includes('CANCELLATION'));
-
-    if (is3PD) {
-      if (lowerStatus === 'successful') stats[assignee].s3++;
-      else if (lowerStatus === 'unsuccessful' || lowerStatus === 'denied') stats[assignee].d3++;
-      else if (lowerStatus === 'already refunded') stats[assignee].r3++;
-      else if (lowerStatus === 'expired') stats[assignee].e3++;
-    } else if (isLive) {
-      if (lowerStatus === 'successful') stats[assignee].sl++;
-      else if (lowerStatus === 'unsuccessful' || lowerStatus === 'denied') stats[assignee].dl++;
-      else if (lowerStatus === 'already refunded') stats[assignee].rl++;
-      else if (lowerStatus === 'expired') stats[assignee].el++;
+    if (!stats[assignee]) stats[assignee] = { s3: 0, d3: 0, r3: 0, e3: 0, sl: 0, dl: 0, rl: 0, el: 0 };
+    const st = cleanStr(row[statusIdx]).toLowerCase();
+    const dt = cleanStr(row[typeIdx]).toUpperCase();
+    if (dt.includes("ERROR_CHAR") || dt.includes("CANCELLATION")) {
+      if (st === "successful") stats[assignee].s3++;
+      else if (st === "unsuccessful" || st === "denied") stats[assignee].d3++;
+      else if (st === "already refunded") stats[assignee].r3++;
+      else if (st === "expired") stats[assignee].e3++;
+    } else if (dt === "REPREP") {
+      if (st === "successful") stats[assignee].sl++;
+      else if (st === "unsuccessful" || st === "denied") stats[assignee].dl++;
+      else if (st === "already refunded") stats[assignee].rl++;
+      else if (st === "expired") stats[assignee].el++;
     }
   }
 
   return Object.keys(stats).map(name => {
-    const s = stats[name];
-    const disp3 = s.s3 + s.d3 + s.r3;
-    const win3Denom = s.s3 + s.d3;
-    const win3 = win3Denom > 0 ? parseFloat((s.s3 / win3Denom * 100).toFixed(2)) : 0.00;
-
-    const displ = s.sl + s.dl + s.rl;
-    const winlDenom = s.sl + s.dl;
-    const winl = winlDenom > 0 ? parseFloat((s.sl / winlDenom * 100).toFixed(2)) : 0.00;
-
-    return {
-      name,
-      s3: s.s3, d3: s.d3, r3: s.r3, e3: s.e3, disp3, win3,
-      sl: s.sl, dl: s.dl, rl: s.rl, displ, winl,
-      combinedTotal: disp3 + displ
-    };
+    const s = stats[name], disp3 = s.s3 + s.d3 + s.r3, displ = s.sl + s.dl + s.rl;
+    const win3 = (s.s3 + s.d3) > 0 ? parseFloat((s.s3 / (s.s3 + s.d3) * 100).toFixed(2)) : 0;
+    const winl = (s.sl + s.dl) > 0 ? parseFloat((s.sl / (s.sl + s.dl) * 100).toFixed(2)) : 0;
+    return { name, ...s, disp3, win3, displ, winl, combinedTotal: disp3 + displ };
   }).sort((a, b) => b.combinedTotal - a.combinedTotal);
 }
 
+function processCSV() {
+  const fileInput = document.getElementById("csvFile");
+  let targetDay = parseInt(targetDayInput.value, 10);
+  const statusDiv = document.getElementById("status");
+  if (!fileInput.files.length) return alert("Please select or drop a CSV file first!");
+
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    try {
+      const parsed = parseCSV(e.target.result);
+      if (isNaN(targetDay)) {
+        targetDay = autoDetectLatestDay(parsed);
+        if (!targetDay) return alert("Please enter a valid day number!");
+        targetDayInput.value = targetDay;
+      }
+      const summary = generateSummary(parsed, targetDay);
+      if (!summary || !summary.length) {
+        statusDiv.style.color = "#ef4444";
+        statusDiv.textContent = `No records found for Day ${targetDay}.`;
+        return renderTable([]);
+      }
+      renderTable(summary);
+      const payload = {
+        v: 2, day: targetDay,
+        updatedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+        r: summary.map(x => [x.name, x.s3, x.d3, x.r3, x.e3, x.disp3, x.win3, x.sl, x.dl, x.rl, x.displ, x.winl])
+      };
+      localStorage.setItem("atom_tracker_live_data", JSON.stringify(payload));
+      try { new BroadcastChannel("atom_tracker_live_channel").postMessage(payload); } catch (_) {}
+      statusDiv.style.color = "var(--brand-beige)";
+      statusDiv.textContent = `Broadcasting ${summary.length} agents...`;
+      await broadcastPayload(payload);
+      statusDiv.style.color = "#22c55e";
+      statusDiv.textContent = `Processed Day ${targetDay} (${summary.length} agents) and broadcast live.`;
+    } catch (err) {
+      statusDiv.style.color = "#ef4444";
+      statusDiv.textContent = `Local preview saved, cloud broadcast failed: ${err.message}`;
+    }
+  };
+  reader.readAsText(fileInput.files[0]);
+}
+
 function renderTable(data) {
-  const outputDiv = document.getElementById('output');
-  if (!data || data.length === 0) {
-    outputDiv.innerHTML = `<p style="color:#ef4444; font-weight:bold; font-size: 11px; background: var(--card-bg); padding: 5px;">No records found matching criteria.</p>`;
+  const out = document.getElementById("output");
+  if (!data || !data.length) {
+    out.innerHTML = `<p style="color:#ef4444; font-weight:bold; font-size:11px; background:var(--card-bg); padding:5px;">No records found matching criteria.</p>`;
     return;
   }
-
-  let tot = { s3: 0, d3: 0, r3: 0, e3: 0, disp3: 0, sl: 0, dl: 0, rl: 0, displ: 0 };
-
-  let html = `
-    <table id="summaryTable">
-      <thead>
-        <tr>
-          <th class="assignee-header">Assignee</th>
-          <th>3PD Success</th>
-          <th>3PD Denied</th>
-          <th>3PD Already Refunded</th>
-          <th>3PD Expired</th>
-          <th>3PD Disputed</th>
-          <th>3PD Winrate</th>
-          <th class="live-header group-divider">LIVE Success</th>
-          <th class="live-header">Live Denied</th>
-          <th class="live-header">Live Already Refunded</th>
-          <th class="live-header">Live Disputed</th>
-          <th class="live-header">Live Winrate</th>
-        </tr>
-      </thead>
-      <tbody>
-  `;
-
-  data.forEach(row => {
-    tot.s3 += row.s3; tot.d3 += row.d3; tot.r3 += row.r3; tot.e3 += row.e3; tot.disp3 += row.disp3;
-    tot.sl += row.sl; tot.dl += row.dl; tot.rl += row.rl; tot.displ += row.displ;
-
-    html += `
-      <tr>
-        <td class="text-left">${row.name}</td>
-        <td>${row.s3}</td>
-        <td>${row.d3}</td>
-        <td>${row.r3}</td>
-        <td>${row.e3}</td>
-        <td><b>${row.disp3}</b></td>
-        <td><b>${row.win3.toFixed(2)}%</b></td>
-        <td class="group-divider">${row.sl}</td>
-        <td>${row.dl}</td>
-        <td>${row.rl}</td>
-        <td><b>${row.displ}</b></td>
-        <td><b>${row.winl.toFixed(2)}%</b></td>
-      </tr>
-    `;
+  const tot = { s3: 0, d3: 0, r3: 0, e3: 0, disp3: 0, sl: 0, dl: 0, rl: 0, displ: 0 };
+  let html = `<table id="summaryTable"><thead><tr><th class="assignee-header">Assignee</th><th>3PD Success</th><th>3PD Denied</th><th>3PD Already Refunded</th><th>3PD Expired</th><th>3PD Disputed</th><th>3PD Winrate</th><th class="live-header group-divider">LIVE Success</th><th class="live-header">Live Denied</th><th class="live-header">Live Already Refunded</th><th class="live-header">Live Disputed</th><th class="live-header">Live Winrate</th></tr></thead><tbody>`;
+  data.forEach(r => {
+    tot.s3 += r.s3; tot.d3 += r.d3; tot.r3 += r.r3; tot.e3 += r.e3; tot.disp3 += r.disp3;
+    tot.sl += r.sl; tot.dl += r.dl; tot.rl += r.rl; tot.displ += r.displ;
+    html += `<tr><td class="text-left">${r.name}</td><td>${r.s3}</td><td>${r.d3}</td><td>${r.r3}</td><td>${r.e3}</td><td><b>${r.disp3}</b></td><td><b>${r.win3.toFixed(2)}%</b></td><td class="group-divider">${r.sl}</td><td>${r.dl}</td><td>${r.rl}</td><td><b>${r.displ}</b></td><td><b>${r.winl.toFixed(2)}%</b></td></tr>`;
   });
-
-  const totWin3Denom = tot.s3 + tot.d3;
-  const totWin3 = totWin3Denom > 0 ? (tot.s3 / totWin3Denom * 100).toFixed(2) : "0.00";
-
-  const totWinlDenom = tot.sl + tot.dl;
-  const totWinl = totWinlDenom > 0 ? (tot.sl / totWinlDenom * 100).toFixed(2) : "0.00";
-
-  html += `
-      <tr class="summary-row">
-        <td class="text-left">Grand Total</td>
-        <td>${tot.s3}</td>
-        <td>${tot.d3}</td>
-        <td>${tot.r3}</td>
-        <td>${tot.e3}</td>
-        <td>${tot.disp3}</td>
-        <td>${totWin3}%</td>
-        <td class="group-divider">${tot.sl}</td>
-        <td>${tot.dl}</td>
-        <td>${tot.rl}</td>
-        <td>${tot.displ}</td>
-        <td>${totWinl}%</td>
-      </tr>
-    </tbody>
-  </table>`;
-  outputDiv.innerHTML = html;
+  const w3 = (tot.s3 + tot.d3) > 0 ? (tot.s3 / (tot.s3 + tot.d3) * 100).toFixed(2) : "0.00";
+  const wl = (tot.sl + tot.dl) > 0 ? (tot.sl / (tot.sl + tot.dl) * 100).toFixed(2) : "0.00";
+  html += `<tr class="summary-row"><td class="text-left">Grand Total</td><td>${tot.s3}</td><td>${tot.d3}</td><td>${tot.r3}</td><td>${tot.e3}</td><td>${tot.disp3}</td><td>${w3}%</td><td class="group-divider">${tot.sl}</td><td>${tot.dl}</td><td>${tot.rl}</td><td>${tot.displ}</td><td>${wl}%</td></tr></tbody></table>`;
+  out.innerHTML = html;
 }
 
 async function copyTableToClipboard() {
-  const table = document.getElementById('summaryTable');
-  const btn = document.getElementById('copyBtn');
+  const table = document.getElementById("summaryTable");
+  const btn = document.getElementById("copyBtn");
   if (!table) return alert("Please process a CSV file first!");
-
   try {
-    btn.textContent = "⏳ Copying...";
-    const canvas = await html2canvas(table, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
-    canvas.toBlob(async (blob) => {
-      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-      btn.textContent = "✅ Copied Image!";
-      setTimeout(() => { btn.textContent = "📋 Copy Image"; }, 3000);
-    }, 'image/png');
-  } catch (err) {
+    btn.textContent = "Copying...";
+    const canvas = await html2canvas(table, { scale: 2, backgroundColor: "#ffffff", useCORS: true });
+    canvas.toBlob(async blob => {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+      btn.textContent = "Copied Image";
+      setTimeout(() => { btn.textContent = "Copy Image"; }, 3000);
+    }, "image/png");
+  } catch (_) {
     alert("Clipboard copy failed.");
-    btn.textContent = "📋 Copy Image";
+    btn.textContent = "Copy Image";
   }
 }
 </script>
