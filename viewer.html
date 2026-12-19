@@ -15,22 +15,22 @@
       --brand-beige: #e2d4bc;
       --text-main: #f8fafc;
       --text-muted: #94a3b8;
-      
+
       /* Google Sheets Palette */
-      --gs-header-3pd-bg: #4a6585;  /* Steel blue for 3PD section */
-      --gs-header-live-bg: #3b5573; /* Slightly deeper slate for LIVE section */
-      --gs-header-text: #ffffff;    /* Pure white header text */
-      --gs-row-odd: #ffffff;        /* White row */
-      --gs-row-even: #f3f3f3;       /* Light gray row */
+      --gs-header-3pd-bg: #4a6585;
+      --gs-header-live-bg: #3b5573;
+      --gs-header-text: #ffffff;
+      --gs-row-odd: #ffffff;
+      --gs-row-even: #f3f3f3;
       --gs-border: #d9d9d9;
       --gs-total-bg: #e0e0e0;
     }
 
     * { box-sizing: border-box; }
 
-    body { 
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; 
-      background-color: var(--bg-color); 
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background-color: var(--bg-color);
       color: var(--text-main);
       margin: 0;
       padding: 14px 20px;
@@ -43,7 +43,6 @@
       overflow: hidden;
     }
 
-    /* TOP TV STATUS BAR */
     .brand-header {
       width: 100%;
       max-width: 1920px;
@@ -124,14 +123,13 @@
       50% { opacity: 0.4; transform: scale(0.85); }
     }
 
-    /* MAIN TV CARD CONTAINER */
-    .card { 
-      background: var(--card-bg); 
-      padding: 16px 20px; 
-      border-radius: 10px; 
+    .card {
+      background: var(--card-bg);
+      padding: 16px 20px;
+      border-radius: 10px;
       border: 1px solid var(--border-color);
       width: 100%;
-      max-width: 1920px; 
+      max-width: 1920px;
       flex: 1;
       display: flex;
       flex-direction: column;
@@ -177,7 +175,6 @@
       border: 1px solid var(--border-color);
     }
 
-    /* FULL WIDTH TABLE CONTAINER */
     .table-container {
       width: 100%;
       background-color: transparent;
@@ -186,16 +183,14 @@
       overflow: hidden;
     }
 
-    /* STANDARD FULL-WIDTH TABLE */
-    table { 
-      width: 100%; 
+    table {
+      width: 100%;
       table-layout: fixed;
       border-collapse: collapse;
       border-spacing: 0;
       background-color: transparent;
     }
 
-    /* COLUMN WIDTH LOCKS (12 Columns totaling 100%) */
     .col-assignee  { width: 16%; }
     .col-3pd-succ  { width: 7.5%; }
     .col-3pd-den   { width: 7.5%; }
@@ -209,12 +204,11 @@
     .col-live-disp { width: 7%; }
     .col-live-win  { width: 7%; }
 
-    /* TABLE CELLS */
-    th, td { 
+    th, td {
       border-right: 1px solid var(--gs-border);
       border-bottom: 1px solid var(--gs-border);
-      padding: 12px 6px; 
-      text-align: center; 
+      padding: 12px 6px;
+      text-align: center;
       font-size: 19px;
       line-height: 1.25;
       font-variant-numeric: tabular-nums;
@@ -224,15 +218,12 @@
       color: #000000;
     }
 
-    th:last-child, td:last-child {
-      border-right: none;
-    }
+    th:last-child, td:last-child { border-right: none; }
 
-    /* WHITE TEXT HEADERS ON STEEL BLUE */
-    th { 
-      background-color: var(--gs-header-3pd-bg); 
-      color: var(--gs-header-text); 
-      padding: 12px 6px; 
+    th {
+      background-color: var(--gs-header-3pd-bg);
+      color: var(--gs-header-text);
+      padding: 12px 6px;
       font-weight: 800;
       font-size: 14px;
       line-height: 1.2;
@@ -240,13 +231,11 @@
       text-transform: uppercase;
       border-right: 1px solid #5d799b;
       border-bottom: none;
-      white-space: normal; /* Allows 2-line headers like '3PD Already Refunded' to fit cleanly */
+      white-space: normal;
       vertical-align: middle;
     }
 
-    th.live-header {
-      background-color: var(--gs-header-live-bg);
-    }
+    th.live-header { background-color: var(--gs-header-live-bg); }
 
     th.assignee-header {
       text-align: left;
@@ -254,46 +243,25 @@
       font-size: 16px;
     }
 
-    /* Clear vertical divider separating 3PD metrics and LIVE metrics */
-    .group-divider {
-      border-left: 2px solid #94a3b8 !important;
-    }
+    .group-divider { border-left: 2px solid #94a3b8 !important; }
 
-    /* ALTERNATING WHITE & GRAY ROWS */
-    tbody tr:nth-child(even) td { 
-      background-color: var(--gs-row-even); 
-    }
-    
-    tbody tr:nth-child(odd) td { 
-      background-color: var(--gs-row-odd); 
-    }
+    tbody tr:nth-child(even) td { background-color: var(--gs-row-even); }
+    tbody tr:nth-child(odd) td { background-color: var(--gs-row-odd); }
 
-    .text-left { 
-      text-align: left; 
-      font-weight: 700; 
+    .text-left {
+      text-align: left;
+      font-weight: 700;
       color: #000000;
       padding-left: 16px;
     }
 
-    .metric-num {
-      font-weight: 500;
-      color: #000000;
-    }
+    .metric-num { font-weight: 500; color: #000000; }
+    .total-disputed-cell { font-weight: 800; color: #000000; }
+    .winrate-cell { font-weight: 800; color: #000000; }
 
-    .total-disputed-cell {
-      font-weight: 800;
-      color: #000000;
-    }
-
-    .winrate-cell {
-      font-weight: 800;
-      color: #000000;
-    }
-
-    /* PINNED GRAND TOTAL FOOTER */
-    tfoot tr td { 
-      font-weight: 900; 
-      background-color: var(--gs-total-bg) !important; 
+    tfoot tr td {
+      font-weight: 900;
+      background-color: var(--gs-total-bg) !important;
       color: #000000;
       border-top: 2px solid #000000;
       border-bottom: none;
@@ -301,14 +269,9 @@
       font-size: 20px;
     }
 
-    tfoot tr td.text-left {
-      color: #000000;
-      font-size: 20px;
-    }
+    tfoot tr td.text-left { color: #000000; font-size: 20px; }
 
-    .fade-switch {
-      animation: fadeInRow 0.35s ease-in-out;
-    }
+    .fade-switch { animation: fadeInRow 0.35s ease-in-out; }
 
     @keyframes fadeInRow {
       from { opacity: 0; transform: translateY(4px); }
@@ -337,7 +300,6 @@
 </head>
 <body>
 
-  <!-- TOP TV STATUS BAR -->
   <div class="brand-header">
     <div class="brand-left">
       <div class="brand-title">ATOMS Daily Tracker</div>
@@ -352,7 +314,6 @@
     </div>
   </div>
 
-  <!-- MAIN CARD CONTAINER -->
   <div class="card">
     <div class="card-top-bar">
       <div>
@@ -371,20 +332,15 @@
   </div>
 
 <script>
-const SYNC_TOPIC = "ywbisa_tracker_live_sync";
+const SYNC_TOPIC = "ywbisa_atom_wallboard_v2";
 let lastChecksum = "";
 
-// TV ROTATION SETTINGS
-const ROWS_PER_PAGE = 13;      
-const ROTATION_INTERVAL = 4000; 
+const ROWS_PER_PAGE = 13;
+const ROTATION_INTERVAL = 4000;
 let currentPage = 0;
 let cachedRows = [];
 let cachedTotals = null;
 let rotationTimer = null;
-
-// ==========================================
-// DUAL-CHANNEL AUTO-UPDATE ENGINE
-// ==========================================
 
 function checkLocalCache() {
   try {
@@ -392,12 +348,11 @@ function checkLocalCache() {
     if (localCached) {
       renderReport(JSON.parse(localCached));
     }
-  } catch(e) {}
+  } catch (e) {}
 }
 
 const CLOUD_SERVERS = [
-  `https://ntfy.sh/${SYNC_TOPIC}/json?poll=1&since=24h`,
-  `https://push.ox2.fr/${SYNC_TOPIC}/json?poll=1&since=24h`
+  `https://ntfy.sh/${SYNC_TOPIC}/json?poll=1&since=24h`
 ];
 let currentServerIdx = 0;
 
@@ -425,21 +380,14 @@ function tryXHR(url) {
   try {
     const xhr = new XMLHttpRequest();
     xhr.open("GET", url, true);
-    xhr.timeout = 3000;
+    xhr.timeout = 4000;
     xhr.onreadystatechange = function () {
-      if (xhr.readyState === 4) {
-        if (xhr.status === 200 && xhr.responseText && xhr.responseText.trim()) {
-          processResponse(xhr.responseText);
-        } else if (xhr.status !== 200) {
-          currentServerIdx = (currentServerIdx + 1) % CLOUD_SERVERS.length;
-        }
+      if (xhr.readyState === 4 && xhr.status === 200 && xhr.responseText && xhr.responseText.trim()) {
+        processResponse(xhr.responseText);
       }
     };
-    xhr.ontimeout = function() {
-      currentServerIdx = (currentServerIdx + 1) % CLOUD_SERVERS.length;
-    };
     xhr.send();
-  } catch(e) {}
+  } catch (e) {}
 }
 
 function processResponse(rawText) {
@@ -456,7 +404,7 @@ function processResponse(rawText) {
         renderReport(payload);
         break;
       }
-    } catch(e) {}
+    } catch (e) {}
   }
 }
 
@@ -464,12 +412,12 @@ function renderReport(payload) {
   if (!payload || payload.ping) return;
 
   if (typeof payload === 'string') {
-    try { payload = JSON.parse(payload); } catch(e) {}
+    try { payload = JSON.parse(payload); } catch (e) {}
   }
 
   const currentChecksum = JSON.stringify(payload);
   const tableExists = document.getElementById('summaryTable') !== null;
-  if (tableExists && currentChecksum === lastChecksum) return; 
+  if (tableExists && currentChecksum === lastChecksum) return;
   lastChecksum = currentChecksum;
 
   const meta = document.getElementById('reportMeta');
@@ -482,13 +430,11 @@ function renderReport(payload) {
     meta.textContent = payload.updatedAt ? `Last Broadcast: ${payload.updatedAt}` : 'Live Report Active';
   }
 
-  // Unpack 12-column format (or fallback gracefully)
   let rows = [];
   if (Array.isArray(payload.rows)) {
     rows = payload.rows;
   } else if (Array.isArray(payload.r)) {
     rows = payload.r.map(row => {
-      // New 12-column split format (v2 or array length >= 12)
       if (row.length >= 12 || payload.v === 2) {
         return {
           name: row[0],
@@ -505,7 +451,6 @@ function renderReport(payload) {
           winl: parseFloat(row[11]) || 0
         };
       }
-      // Legacy fallback format
       return {
         name: row[0],
         s3: Number(row[1]) || 0,
@@ -618,9 +563,7 @@ function buildTableShell() {
           <th class="live-header">Live Winrate</th>
         </tr>
       </thead>
-      <tbody id="pagedTbody">
-        <!-- Dynamic Paged Rows -->
-      </tbody>
+      <tbody id="pagedTbody"></tbody>
       <tfoot>
         <tr class="summary-row">
           <td class="text-left">Grand Total</td>
@@ -699,20 +642,14 @@ function nextPage() {
   renderCurrentPage();
 }
 
-// 1. Check local storage immediately on startup
 checkLocalCache();
-
-// 2. Poll local storage every 1 second (Auto-updates without refreshing when admin broadcasts)
 setInterval(checkLocalCache, 1000);
-
-// 3. Poll cloud relay every 3.5 seconds (Auto-updates TV wallboard over Wi-Fi without refreshing)
 pollCloudData();
 setInterval(pollCloudData, 3500);
 
-// 4. Same-browser instant event listeners
 window.addEventListener('storage', (e) => {
   if (e.key === 'atom_tracker_live_data' && e.newValue) {
-    try { renderReport(JSON.parse(e.newValue)); } catch(err) {}
+    try { renderReport(JSON.parse(e.newValue)); } catch (err) {}
   }
 });
 
@@ -720,7 +657,7 @@ try {
   new BroadcastChannel('atom_tracker_live_channel').onmessage = (e) => {
     if (e.data) renderReport(e.data);
   };
-} catch(e) {}
+} catch (e) {}
 
 window.addEventListener('message', (e) => {
   if (e.data) {
