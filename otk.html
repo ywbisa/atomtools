@@ -24,7 +24,7 @@
         }
         .container { 
             width: 100%; 
-            max-width: 1200px; 
+            max-width: 1360px; 
             margin: 0 auto; 
             background: #0a0a0a; 
             padding: 15px; 
@@ -255,6 +255,10 @@
         .btn-reset-agents:hover { opacity: 0.85; }
 
         /* SPREADSHEET TABLE STYLE - FIXED SINGLE 1PX BORDER FOR SCREENSHOT CANVAS */
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
         table { 
             width: 100%; 
             border-collapse: separate; 
@@ -269,23 +273,28 @@
         th, td { 
             border-right: 1px solid #c0c7d0; 
             border-bottom: 1px solid #c0c7d0; 
-            padding: 6px 10px; 
+            padding: 6px 8px; 
             text-align: center; 
-            font-size: 13px; 
+            font-size: 12.5px; 
             line-height: 1.25;
         }
         th { 
             background-color: #7288a3 !important; 
             font-weight: 700; 
             color: #ffffff !important;
-            font-size: 12px;
-            letter-spacing: 0.3px;
-            padding: 7px 10px;
+            font-size: 11px;
+            letter-spacing: 0.25px;
+            padding: 7px 8px;
             border-right: 1px solid #5f748e;
             border-bottom: 1px solid #5f748e;
         }
+        th.open-type-hdr {
+            background-color: #4b6584 !important;
+        }
+        th.disp-type-hdr {
+            background-color: #3d6b59 !important;
+        }
         
-        /* High Contrast Agent Name Column - REGULAR FONT WEIGHT */
         td.text-left, th.text-left { text-align: left; }
         td.text-left {
             font-weight: 400 !important;
@@ -297,7 +306,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 14px;
+            gap: 10px;
         }
 
         .assignee-left {
@@ -312,7 +321,7 @@
             border: 1px solid #b6c8dc;
             padding: 1px 6px;
             border-radius: 3px;
-            font-size: 11px;
+            font-size: 10.5px;
             font-weight: 700;
             white-space: nowrap;
             font-variant-numeric: tabular-nums;
@@ -323,14 +332,13 @@
         
         td:nth-child(n+2) {
             font-variant-numeric: tabular-nums;
-            font-size: 13px;
             color: #111827;
         }
 
         /* CARD VIEW LAYOUT STYLING */
         .card-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(275px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(295px, 1fr));
             gap: 12px;
             margin-bottom: 20px;
         }
@@ -394,8 +402,17 @@
             flex-direction: column;
         }
 
+        .stat-item.open-type-card {
+            background-color: #f0f5fa;
+            border-color: #cbd5e1;
+        }
+        .stat-item.disp-type-card {
+            background-color: #f0fdf4;
+            border-color: #bbf7d0;
+        }
+
         .stat-label {
-            font-size: 0.65rem;
+            font-size: 0.62rem;
             color: #64748b;
             text-transform: uppercase;
             font-weight: 700;
@@ -819,11 +836,6 @@ const SUN_MON_AGENTS = [
     "Rheamae Buscano"
 ];
 
-// Master CSR 1 Default Order (Excluding Live Agents and Secondary Agents)
-const ALL_CSR1_ORDER = MASTER_SHIFT_ORDER.filter(
-    agent => !LIVE_AGENTS.includes(agent) && !SECONDARY_AGENTS.includes(agent)
-);
-
 const EXCLUDED = []; 
 
 function sortByShiftTime(a, b) {
@@ -1032,10 +1044,6 @@ function extractRefTimeFromFilename(fileObj, rows) {
     return Date.now();
 }
 
-/**
- * Groups an agent's sorted slaList into distinct SLA label buckets (e.g. "-2h - 4", "23m - 23", "8h - 100")
- * ordered from lowest/most negative SLA to highest remaining SLA.
- */
 function buildSlaBreakdown(slaList) {
     if (!slaList || slaList.length === 0) {
         return { buckets: [], negCount: 0, posCount: 0 };
@@ -1092,7 +1100,16 @@ async function processCSVs() {
 
     let metrics = {};
     activeAgents.forEach(agent => {
-        metrics[agent] = { open: 0, cooloff: 0, disputed: 0, slaList: [] };
+        metrics[agent] = { 
+            open: 0, 
+            openErrorCharge: 0,
+            openCancellation: 0,
+            cooloff: 0, 
+            disputed: 0, 
+            dispErrorCharge: 0,
+            dispCancellation: 0,
+            slaList: [] 
+        };
     });
 
     const agentKeys = [
@@ -1100,7 +1117,6 @@ async function processCSVs() {
         "agent name", "user", "submitter", "updater", "assignee_name", "agent_name"
     ];
     
-    // Prioritize "queried at" and "solved" before falling back to "requested"
     const timeKeys = [
         "queried at", "queried_at",
         "solved", "solved at", "solved_at",
@@ -1110,6 +1126,9 @@ async function processCSVs() {
     ];
     const statusKeys = [
         "ticket status", "status", "state", "ticket_status"
+    ];
+    const disputeTypeKeys = [
+        "dispute type", "dispute_type", "type"
     ];
     const slaKeys = [
         "sla", "sla time", "time remaining", "remaining sla", 
@@ -1123,10 +1142,17 @@ async function processCSVs() {
         let agent = getVal(row, agentKeys);
         let status = getVal(row, statusKeys);
         let slaStr = getVal(row, slaKeys);
+        let disputeType = getVal(row, disputeTypeKeys).toUpperCase();
 
         let matchedAgent = activeAgents.find(a => a.toLowerCase() === agent.toLowerCase());
         if (matchedAgent && (status.toLowerCase() === "open" || status === "")) {
             metrics[matchedAgent].open++;
+
+            if (disputeType === "ERROR_CHARGE" || disputeType === "ERROR CHARGE") {
+                metrics[matchedAgent].openErrorCharge++;
+            } else if (disputeType === "CANCELLATION") {
+                metrics[matchedAgent].openCancellation++;
+            }
             
             let slaObj = parseAnySLA(slaStr, refTimeMs);
             if (slaObj) {
@@ -1152,6 +1178,7 @@ async function processCSVs() {
         let agent = getVal(row, agentKeys);
         let timeStr = getVal(row, timeKeys);
         let status = getVal(row, statusKeys).toLowerCase();
+        let disputeType = getVal(row, disputeTypeKeys).toUpperCase();
 
         let matchedAgent = activeAgents.find(a => a.toLowerCase() === agent.toLowerCase());
         
@@ -1160,14 +1187,24 @@ async function processCSVs() {
             
             if (isValidStatus && isSamePHTShiftDay(timeStr, filterDay)) {
                 metrics[matchedAgent].disputed++;
+
+                if (disputeType === "ERROR_CHARGE" || disputeType === "ERROR CHARGE") {
+                    metrics[matchedAgent].dispErrorCharge++;
+                } else if (disputeType === "CANCELLATION") {
+                    metrics[matchedAgent].dispCancellation++;
+                }
             }
         }
     });
 
     lastResults = activeAgents.map(agent => {
         let open = metrics[agent].open;
+        let openErrorCharge = metrics[agent].openErrorCharge;
+        let openCancellation = metrics[agent].openCancellation;
         let cool = metrics[agent].cooloff;
         let disp = metrics[agent].disputed;
+        let dispErrorCharge = metrics[agent].dispErrorCharge;
+        let dispCancellation = metrics[agent].dispCancellation;
         let slaList = metrics[agent].slaList;
         let agentsTicket = open + disp;
         let totalProcessed = open + cool + disp;
@@ -1195,8 +1232,12 @@ async function processCSVs() {
             agent,
             shiftTime: AGENT_TIMES[agent] || "",
             open,
+            openErrorCharge,
+            openCancellation,
             cool,
             disp,
+            dispErrorCharge,
+            dispCancellation,
             agentsTicket,
             needed,
             slaSummary,
@@ -1237,11 +1278,9 @@ function getSortedPrimaryAgents(data, filterType) {
     } else if (filterType === 'sunmon') {
         primaryData = primaryData.filter(r => SUN_MON_AGENTS.includes(r.agent) && !LIVE_AGENTS.includes(r.agent));
     } else {
-        // 'all' filter: Exclude LIVE_AGENTS from All CSR 1
         primaryData = primaryData.filter(r => !LIVE_AGENTS.includes(r.agent));
     }
 
-    // Organize chronologically by shift time (6PM -> 8PM -> 10PM -> 12AM -> 2AM)
     return primaryData.sort(sortByShiftTime);
 }
 
@@ -1253,7 +1292,6 @@ function exportForTampermonkey() {
         .filter(r => r.needed > 0)
         .map(r => ({ agent: r.agent, count: r.needed }));
 
-    // Fisher-Yates Randomization Algorithm
     for (let i = queue.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [queue[i], queue[j]] = [queue[j], queue[i]];
@@ -1274,7 +1312,6 @@ async function copyViewImageToClipboard() {
     const btn = document.getElementById('copyImgBtnMain');
     document.querySelectorAll('.sla-dropdown-menu.open').forEach(m => m.classList.remove('open'));
     
-    // Target strictly the primary table or primary grid element
     const targetElement = currentViewMode === 'list' 
         ? document.getElementById('primaryTable') 
         : document.getElementById('primaryGrid');
@@ -1352,7 +1389,7 @@ async function copyLeftoverTicketsToClipboard() {
                     clonedTable.style.width = 'auto';
                     clonedTable.style.minWidth = '460px';
                 }
-                clonedDoc.querySelectorAll('.cooloff-col, .disputed-col, .agentsticket-col, .needed-col, .cooloff-stat, .disputed-stat, .agentsticket-stat, .needed-stat, .sla-caret').forEach(el => {
+                clonedDoc.querySelectorAll('.open-type-col, .disp-type-col, .cooloff-col, .disputed-col, .agentsticket-col, .needed-col, .open-type-card, .disp-type-card, .cooloff-stat, .disputed-stat, .agentsticket-stat, .needed-stat, .sla-caret').forEach(el => {
                     el.style.display = 'none';
                 });
                 clonedDoc.querySelectorAll('.open-stat').forEach(el => {
@@ -1396,7 +1433,6 @@ async function copySingleCardImage(btnElement, cardId) {
 
     try {
         btnElement.textContent = "⏳ Copying...";
-
         btnElement.style.display = 'none';
 
         const canvas = await html2canvas(card, {
@@ -1487,13 +1523,17 @@ function renderSlaDropdownHTML(r, uniquePrefix) {
 
 /* 1. GENERATES TABLE/LIST VIEW HTML */
 function generateTableHTML(dataList, tableId, isCSR1 = false) {
-    let html = '<table id="' + tableId + '">' +
+    let html = '<div class="table-wrap"><table id="' + tableId + '">' +
         '<thead>' +
             '<tr>' +
                 '<th class="text-left">Assignee</th>' +
                 '<th>Open Tickets</th>' +
+                '<th class="open-type-col open-type-hdr">Error Charge Tickets</th>' +
+                '<th class="open-type-col open-type-hdr">Cancellation Tickets</th>' +
                 '<th class="cooloff-col">Cool Off Tickets</th>' +
                 '<th class="disputed-col">Total Tickets Disputed</th>' +
+                '<th class="disp-type-col disp-type-hdr">Error Charge Disputed</th>' +
+                '<th class="disp-type-col disp-type-hdr">Cancellation Disputed</th>' +
                 '<th class="agentsticket-col">Agents Ticket</th>' +
                 '<th class="needed-col">Needed Tickets</th>' +
                 '<th>SLA</th>' +
@@ -1522,16 +1562,20 @@ function generateTableHTML(dataList, tableId, isCSR1 = false) {
                     shiftTag +
                 '</div>' +
             '</td>' +
-            '<td>' + r.open + '</td>' +
+            '<td><b>' + r.open + '</b></td>' +
+            '<td class="open-type-col">' + r.openErrorCharge + '</td>' +
+            '<td class="open-type-col">' + r.openCancellation + '</td>' +
             '<td class="cooloff-col">' + r.cool + '</td>' +
             '<td class="disputed-col"><b>' + r.disp + '</b></td>' +
+            '<td class="disp-type-col">' + r.dispErrorCharge + '</td>' +
+            '<td class="disp-type-col">' + r.dispCancellation + '</td>' +
             '<td class="agentsticket-col"><b>' + agentsTicket + '</b></td>' +
             '<td class="needed-col"><span style="color:' + neededColor + '; font-weight:bold;">' + r.needed + '</span></td>' +
             '<td>' + slaHtml + '</td>' +
         '</tr>';
     });
 
-    html += '</tbody></table>';
+    html += '</tbody></table></div>';
     return html;
 }
 
@@ -1569,20 +1613,36 @@ function generateCardViewHTML(dataList, gridId, isCSR1 = false) {
             '</div>' +
             '<div class="card-stats">' +
                 '<div class="stat-item open-stat">' +
-                    '<span class="stat-label">Open</span>' +
+                    '<span class="stat-label">Open Tickets</span>' +
                     '<span class="stat-value">' + r.open + '</span>' +
                 '</div>' +
                 '<div class="stat-item cooloff-stat">' +
                     '<span class="stat-label">Cool Off</span>' +
                     '<span class="stat-value">' + r.cool + '</span>' +
                 '</div>' +
+                '<div class="stat-item open-type-card">' +
+                    '<span class="stat-label">Error Charge Tickets</span>' +
+                    '<span class="stat-value">' + r.openErrorCharge + '</span>' +
+                '</div>' +
+                '<div class="stat-item open-type-card">' +
+                    '<span class="stat-label">Cancellation Tickets</span>' +
+                    '<span class="stat-value">' + r.openCancellation + '</span>' +
+                '</div>' +
                 '<div class="stat-item disputed-stat">' +
-                    '<span class="stat-label">Disputed</span>' +
+                    '<span class="stat-label">Total Disputed</span>' +
                     '<span class="stat-value">' + r.disp + '</span>' +
                 '</div>' +
                 '<div class="stat-item agentsticket-stat">' +
                     '<span class="stat-label">Agents Ticket</span>' +
                     '<span class="stat-value">' + agentsTicket + '</span>' +
+                '</div>' +
+                '<div class="stat-item disp-type-card">' +
+                    '<span class="stat-label">Error Charge Disputed</span>' +
+                    '<span class="stat-value">' + r.dispErrorCharge + '</span>' +
+                '</div>' +
+                '<div class="stat-item disp-type-card">' +
+                    '<span class="stat-label">Cancellation Disputed</span>' +
+                    '<span class="stat-value">' + r.dispCancellation + '</span>' +
                 '</div>' +
                 '<div class="stat-item needed-stat" style="grid-column: span 2;">' +
                     '<span class="stat-label">Needed</span>' +
