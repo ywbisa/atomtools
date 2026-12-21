@@ -405,7 +405,22 @@
 
 <script>
 // Non-agent / excluded accounts (Justine Parilla included in main table & All Tickets)
-const EXCLUDED_AGENTS = ['ivy algoso', 'elvie estellore'];
+const EXCLUDED_AGENTS = [
+  'ivy algoso',
+  'elvie estellore',
+  'genevev bantilan',
+  'erica goloran',
+  'jamaica rosales',
+  'siti quituar',
+  'hazel versuela',
+  'jovir domingo',
+  'jevelyn jamero',
+  'chaira wata',
+  'donna cristobal',
+  'mark ycong',
+  'melvin de jesus',
+  'eron casuyac'
+];
 
 // Agent LOB Mapping
 const AGENT_LOB_MAP = {
@@ -435,7 +450,6 @@ const AGENT_LOB_MAP = {
   "johas camello": "3PD",
   "johas maxuel camello": "3PD",
   "shaira castillo": "3PD",
-  "genevev bantilan": "3PD",
   "russeljan nguho": "3PD",
   "russel jan nguho": "3PD",
   "renzelkenn bueno": "3PD",
@@ -451,9 +465,7 @@ const AGENT_LOB_MAP = {
   "jane vic alolor": "3PD",
   "marymay musa": "3PD",
   "mary may musa": "3PD",
-  "erica goloran": "3PD",
   "hannah mautad": "3PD",
-  "jamaica rosales": "3PD",
   "rheamae buscano": "3PD",
   "rhea mae buscano": "3PD",
   "shem justiniani": "3PD",
@@ -462,22 +474,8 @@ const AGENT_LOB_MAP = {
 
   // Live Remake
   "saimor panganiban": "Live Remake",
-  "melvin de jesus": "Live Remake",
-  "chaira wata": "Live Remake",
-  "chaira mae wata": "Live Remake",
-  "donna cristobal": "Live Remake",
-  "siti quituar": "Live Remake",
-  "siti hariyadi quituar": "Live Remake",
-  "eron casuyac": "Live Remake",
-  "eron joshua casuyac": "Live Remake",
-  "hazel versuela": "Live Remake",
-  "hazel elaine versuela": "Live Remake",
-  "jovir domingo": "Live Remake",
   "kate maglasang": "Live Remake",
   "kate ashley maglasang": "Live Remake",
-  "mark ycong": "Live Remake",
-  "mark petersen ycong": "Live Remake",
-  "jevelyn jamero": "Live Remake",
   "jenamie sagetarios": "Live Remake"
 };
 
@@ -849,7 +847,7 @@ function accumulateSummary(rows, stats, ticketRecords, startDay, endDay, seenTic
 
     if (!assignee || assignee === '-' || assignee === "'-") continue;
 
-    // Exclude non-agents (Ivy Algoso, Elvie Estellore)
+    // Exclude non-agents and removed agents
     const assigneeLower = assignee.toLowerCase();
     if (EXCLUDED_AGENTS.some(ex => assigneeLower.includes(ex))) continue;
 
