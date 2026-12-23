@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ATOM Daily Tracker - TV Wallboard</title>
+  <title>ACX TV 3PD Performance Viewer</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23121212'/><text x='50%' y='68%' font-family='sans-serif' font-weight='900' font-size='52' fill='%23D1C2A5'>DT</text></svg>">
   <style>
     :root {
@@ -53,44 +53,23 @@
 </head>
 <body>
   <div class="brand-header">
-    <div class="brand-left"><div class="brand-title">ATOMS Daily Tracker</div><div class="brand-subtitle">Operations Live Board</div></div>
+    <div class="brand-left"><div class="brand-title">ACX TV 3PD Performance Viewer</div><div class="brand-subtitle">Operations Live Board</div></div>
     <div class="header-right">
-      <div class="page-indicator-badge" id="pageIndicator">GitHub Live</div>
-      <div class="status-badge"><span class="status-dot"></span><span>GitHub Live Active</span></div>
+      <div class="page-indicator-badge" id="pageIndicator">Live Sync</div>
+      <div class="status-badge"><span class="status-dot"></span><span>Instant Sync Active</span></div>
     </div>
   </div>
   <div class="card">
     <div class="card-top-bar">
       <div class="card-title" id="reportTitle">Daily Ticket Summary</div>
-      <div class="report-meta" id="reportMeta">Connecting to live-report.json...</div>
+      <div class="report-meta" id="reportMeta">Waiting for Admin broadcast...</div>
     </div>
     <div class="table-container" id="output"><div class="empty-state">Waiting for report upload from Admin...</div></div>
   </div>
   <div class="brand-footer">ATOMS Operations • Real-Time Operations Display © 2026</div>
 
 <script>
-// Auto-detect GitHub Owner/Repo from the GitHub Pages URL
-function buildCandidateUrls() {
-  const urls = [];
-  const host = window.location.hostname;
-  const parts = window.location.pathname.split("/").filter(Boolean);
-  const file = "live-report.json";
-
-  if (host.endsWith(".github.io")) {
-    const owner = host.replace(".github.io", "");
-    const repo = (parts.length > 1) ? parts[0] : `${owner}.github.io`;
-    urls.push(`https://raw.githubusercontent.com/${owner}/${repo}/main/${file}`);
-    urls.push(`https://raw.githubusercontent.com/${owner}/${repo}/master/${file}`);
-  }
-  // Same-origin GitHub Pages fallback (always works even if repo is private)
-  urls.push(`./${file}`);
-  return urls;
-}
-
-const CANDIDATE_URLS = buildCandidateUrls();
-let lockedUrl = null;
-let candidateIdx = 0;
-
+const REPORT_API = "/.netlify/functions/report";
 const ROWS_PER_PAGE = 13, ROTATION_INTERVAL = 4000;
 let lastChecksum = "", currentPage = 0, cachedRows = [], cachedTotals = null, rotationTimer = null, isPolling = false;
 
@@ -101,33 +80,16 @@ function checkLocalCache() {
   } catch (_) {}
 }
 
-function pollRepoReport() {
+function pollReport() {
   if (isPolling) return;
   isPolling = true;
-
-  const targetUrl = lockedUrl || CANDIDATE_URLS[candidateIdx];
-
-  fetch(`${targetUrl}?_t=${Date.now()}`, { cache: "no-store" })
-    .then(r => {
-      if (r.ok) {
-        lockedUrl = targetUrl;
-        return r.json();
-      }
-      // If a raw URL returns 404, move to the next candidate (e.g. master or ./live-report.json)
-      if (!lockedUrl && candidateIdx < CANDIDATE_URLS.length - 1) {
-        candidateIdx++;
-      } else if (!document.getElementById("summaryTable")) {
-        document.getElementById("reportMeta").textContent = "Waiting for first broadcast from Admin...";
-      }
-      return null;
-    })
+  fetch(`${REPORT_API}?_t=${Date.now()}`, { cache: "no-store" })
+    .then(r => r.ok ? r.json() : null)
     .then(payload => {
-      if (!payload || payload.ping) return;
+      if (!payload || !payload.r) return;
       renderReport(payload);
     })
-    .catch(() => {
-      if (!lockedUrl && candidateIdx < CANDIDATE_URLS.length - 1) candidateIdx++;
-    })
+    .catch(() => {})
     .finally(() => { isPolling = false; });
 }
 
@@ -192,8 +154,8 @@ function renderCurrentPage() {
 
 checkLocalCache();
 setInterval(checkLocalCache, 1000);
-pollRepoReport();
-setInterval(pollRepoReport, 3000);
+pollReport();
+setInterval(pollReport, 2000);
 window.addEventListener("storage", e => { if (e.key === "atom_tracker_live_data" && e.newValue) try { renderReport(JSON.parse(e.newValue)); } catch (_) {} });
 try { new BroadcastChannel("atom_tracker_live_channel").onmessage = e => { if (e.data) renderReport(e.data); }; } catch (_) {}
 </script>
