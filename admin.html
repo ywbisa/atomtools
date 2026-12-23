@@ -11,8 +11,8 @@
       --bg-color: #080808; --card-bg: #0d0d0d; --border-color: #222222;
       --brand-beige: #D1C2A5; --text-main: #EEEEEE; --text-muted: #888888;
       --gs-header-assignee-bg: #dbe5f1; --gs-header-3pd-bg: #4a6585;
-      --gs-row-even: #f3f3f3; --gs-row-odd: #ffffff;
-      --gs-border: #d9d9d9; --gs-text: #000000;
+      --gs-header-live-bg: #3b5978; --gs-row-even: #f3f3f3;
+      --gs-row-odd: #ffffff; --gs-border: #d9d9d9; --gs-text: #000000;
       --gs-total-bg: #e0e0e0;
     }
     * { box-sizing: border-box; }
@@ -41,9 +41,11 @@
     #status { margin-bottom: 8px; font-weight: 600; font-size: 11px; line-height: 1.4; }
     .table-container { width: 100%; overflow-x: auto; background: #fff; }
     table { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; border-top: 1px solid var(--gs-border); border-left: 1px solid var(--gs-border); }
-    th, td { border-right: 1px solid var(--gs-border); border-bottom: 1px solid var(--gs-border); padding: 6px 8px; text-align: center !important; font-size: 13px; color: var(--gs-text); font-variant-numeric: tabular-nums; }
-    th { background: var(--gs-header-3pd-bg) !important; color: #fff !important; font-weight: bold !important; font-size: 12px; }
+    th, td { border-right: 1px solid var(--gs-border); border-bottom: 1px solid var(--gs-border); padding: 5px 6px; text-align: center !important; font-size: 12px; color: var(--gs-text); font-variant-numeric: tabular-nums; }
+    th { background: var(--gs-header-3pd-bg) !important; color: #fff !important; font-weight: bold !important; font-size: 11px; }
+    th.live-header { background: var(--gs-header-live-bg) !important; }
     th.assignee-header { background: var(--gs-header-assignee-bg) !important; color: #000 !important; font-style: italic; text-align: left !important; }
+    .group-divider { border-left: 2px solid #64748b !important; }
     tr:nth-child(even) td { background: var(--gs-row-even); }
     tr:nth-child(odd) td { background: var(--gs-row-odd); }
     .text-left { text-align: left !important; font-weight: 700 !important; white-space: nowrap; }
@@ -82,7 +84,7 @@
   </div>
 
   <div class="card">
-    <div class="card-title">Daily Ticket Summary Processor (3PD Only)</div>
+    <div class="card-title">Daily Ticket Summary Processor (3PD vs Live Remake Split)</div>
     <div class="controls">
       <div class="control-group">
         <label><b>Upload CSV File:</b></label>
@@ -107,6 +109,11 @@
 
 <script>
 const CFG_KEY = "atom_gh_sync_cfg";
+const EXCLUDED_ASSIGNEES = new Set([
+  "justine parilla",
+  "ivy algoso",
+  "elvie estellore"
+]);
 
 function loadGitHubConfig() {
   try {
@@ -263,27 +270,33 @@ function generateSummary(rows, targetDay) {
     if (!row || row.length <= Math.max(assigneeIdx, statusIdx, typeIdx, dateIdx)) continue;
     const assignee = cleanStr(row[assigneeIdx]);
     if (!assignee || assignee === "-" || assignee === "'-") continue;
+    if (EXCLUDED_ASSIGNEES.has(assignee.toLowerCase())) continue;
     const mIso = cleanStr(row[dateIdx]).match(/\d{4}-\d{2}-(\d{2})/);
     const rowDay = mIso ? parseInt(mIso[1], 10) : null;
     if (rowDay !== targetDay) continue;
 
+    if (!stats[assignee]) stats[assignee] = { s3: 0, d3: 0, r3: 0, e3: 0, sl: 0, dl: 0, rl: 0, el: 0 };
     const st = cleanStr(row[statusIdx]).toLowerCase();
     const dt = cleanStr(row[typeIdx]).toUpperCase();
-    if (!(dt.includes("ERROR_CHAR") || dt.includes("CANCELLATION"))) continue;
-
-    if (!stats[assignee]) stats[assignee] = { s3: 0, d3: 0, r3: 0, e3: 0 };
-    if (st === "successful") stats[assignee].s3++;
-    else if (st === "unsuccessful" || st === "denied") stats[assignee].d3++;
-    else if (st === "already refunded") stats[assignee].r3++;
-    else if (st === "expired") stats[assignee].e3++;
+    if (dt.includes("ERROR_CHAR") || dt.includes("CANCELLATION")) {
+      if (st === "successful") stats[assignee].s3++;
+      else if (st === "unsuccessful" || st === "denied") stats[assignee].d3++;
+      else if (st === "already refunded") stats[assignee].r3++;
+      else if (st === "expired") stats[assignee].e3++;
+    } else if (dt === "REPREP") {
+      if (st === "successful") stats[assignee].sl++;
+      else if (st === "unsuccessful" || st === "denied") stats[assignee].dl++;
+      else if (st === "already refunded") stats[assignee].rl++;
+      else if (st === "expired") stats[assignee].el++;
+    }
   }
 
   return Object.keys(stats).map(name => {
-    const s = stats[name];
-    const disp3 = s.s3 + s.d3 + s.r3;
+    const s = stats[name], disp3 = s.s3 + s.d3 + s.r3, displ = s.sl + s.dl + s.rl;
     const win3 = (s.s3 + s.d3) > 0 ? parseFloat((s.s3 / (s.s3 + s.d3) * 100).toFixed(2)) : 0;
-    return { name, ...s, disp3, win3 };
-  }).sort((a, b) => (b.disp3 + b.e3) - (a.disp3 + a.e3));
+    const winl = (s.sl + s.dl) > 0 ? parseFloat((s.sl / (s.sl + s.dl) * 100).toFixed(2)) : 0;
+    return { name, ...s, disp3, win3, displ, winl, combinedTotal: disp3 + displ };
+  }).sort((a, b) => b.combinedTotal - a.combinedTotal);
 }
 
 function processCSV() {
@@ -304,14 +317,14 @@ function processCSV() {
       const summary = generateSummary(parsed, targetDay);
       if (!summary || !summary.length) {
         statusDiv.style.color = "#ef4444";
-        statusDiv.textContent = `No 3PD records found for Day ${targetDay}.`;
+        statusDiv.textContent = `No records found for Day ${targetDay}.`;
         return renderTable([]);
       }
       renderTable(summary);
       const payload = {
-        v: 3, day: targetDay,
+        v: 2, day: targetDay,
         updatedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
-        r: summary.map(x => [x.name, x.s3, x.d3, x.r3, x.e3, x.disp3, x.win3])
+        r: summary.map(x => [x.name, x.s3, x.d3, x.r3, x.e3, x.disp3, x.win3, x.sl, x.dl, x.rl, x.displ, x.winl])
       };
       localStorage.setItem("atom_tracker_live_data", JSON.stringify(payload));
       try { new BroadcastChannel("atom_tracker_live_channel").postMessage(payload); } catch (_) {}
@@ -334,14 +347,16 @@ function renderTable(data) {
     out.innerHTML = `<p style="color:#ef4444; font-weight:bold; font-size:11px; background:var(--card-bg); padding:5px;">No records found matching criteria.</p>`;
     return;
   }
-  const tot = { s3: 0, d3: 0, r3: 0, e3: 0, disp3: 0 };
-  let html = `<table id="summaryTable"><thead><tr><th class="assignee-header">Assignee</th><th>3PD Success</th><th>3PD Denied</th><th>3PD Already Refunded</th><th>3PD Expired</th><th>3PD Disputed</th><th>3PD Winrate</th></tr></thead><tbody>`;
+  const tot = { s3: 0, d3: 0, r3: 0, e3: 0, disp3: 0, sl: 0, dl: 0, rl: 0, displ: 0 };
+  let html = `<table id="summaryTable"><thead><tr><th class="assignee-header">Assignee</th><th>3PD Success</th><th>3PD Denied</th><th>3PD Already Refunded</th><th>3PD Expired</th><th>3PD Disputed</th><th>3PD Winrate</th><th class="live-header group-divider">LIVE Success</th><th class="live-header">Live Denied</th><th class="live-header">Live Already Refunded</th><th class="live-header">Live Disputed</th><th class="live-header">Live Winrate</th></tr></thead><tbody>`;
   data.forEach(r => {
     tot.s3 += r.s3; tot.d3 += r.d3; tot.r3 += r.r3; tot.e3 += r.e3; tot.disp3 += r.disp3;
-    html += `<tr><td class="text-left">${r.name}</td><td>${r.s3}</td><td>${r.d3}</td><td>${r.r3}</td><td>${r.e3}</td><td><b>${r.disp3}</b></td><td><b>${r.win3.toFixed(2)}%</b></td></tr>`;
+    tot.sl += r.sl; tot.dl += r.dl; tot.rl += r.rl; tot.displ += r.displ;
+    html += `<tr><td class="text-left">${r.name}</td><td>${r.s3}</td><td>${r.d3}</td><td>${r.r3}</td><td>${r.e3}</td><td><b>${r.disp3}</b></td><td><b>${r.win3.toFixed(2)}%</b></td><td class="group-divider">${r.sl}</td><td>${r.dl}</td><td>${r.rl}</td><td><b>${r.displ}</b></td><td><b>${r.winl.toFixed(2)}%</b></td></tr>`;
   });
   const w3 = (tot.s3 + tot.d3) > 0 ? (tot.s3 / (tot.s3 + tot.d3) * 100).toFixed(2) : "0.00";
-  html += `<tr class="summary-row"><td class="text-left">Grand Total</td><td>${tot.s3}</td><td>${tot.d3}</td><td>${tot.r3}</td><td>${tot.e3}</td><td>${tot.disp3}</td><td>${w3}%</td></tr></tbody></table>`;
+  const wl = (tot.sl + tot.dl) > 0 ? (tot.sl / (tot.sl + tot.dl) * 100).toFixed(2) : "0.00";
+  html += `<tr class="summary-row"><td class="text-left">Grand Total</td><td>${tot.s3}</td><td>${tot.d3}</td><td>${tot.r3}</td><td>${tot.e3}</td><td>${tot.disp3}</td><td>${w3}%</td><td class="group-divider">${tot.sl}</td><td>${tot.dl}</td><td>${tot.rl}</td><td>${tot.displ}</td><td>${wl}%</td></tr></tbody></table>`;
   out.innerHTML = html;
 }
 
