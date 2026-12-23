@@ -9,8 +9,8 @@
     :root {
       --bg-color: #0a0a0c; --card-bg: #141418; --border-color: #27272a;
       --brand-beige: #e2d4bc; --text-main: #f8fafc; --text-muted: #94a3b8;
-      --gs-header-3pd-bg: #4a6585; --gs-header-text: #ffffff;
-      --gs-row-odd: #ffffff; --gs-row-even: #f3f3f3;
+      --gs-header-3pd-bg: #4a6585; --gs-header-live-bg: #3b5573;
+      --gs-header-text: #ffffff; --gs-row-odd: #ffffff; --gs-row-even: #f3f3f3;
       --gs-border: #d9d9d9; --gs-total-bg: #e0e0e0;
     }
     * { box-sizing: border-box; }
@@ -32,19 +32,21 @@
     .report-meta { font-size: 15px; color: var(--text-muted); font-weight: 600; background: #18181b; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border-color); }
     .table-container { width: 100%; background: transparent; border-radius: 6px; border: 1px solid var(--border-color); overflow: hidden; }
     table { width: 100%; table-layout: fixed; border-collapse: collapse; background: transparent; }
-    .col-assignee { width: 28%; }
-    .col-3pd-succ, .col-3pd-den, .col-3pd-exp, .col-3pd-disp, .col-3pd-win { width: 11.5%; }
-    .col-3pd-ref { width: 14.5%; }
-    th, td { border-right: 1px solid var(--gs-border); border-bottom: 1px solid var(--gs-border); padding: 14px 10px; text-align: center; font-size: 22px; color: #000; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .col-assignee { width: 16%; } .col-3pd-succ, .col-3pd-den, .col-live-succ, .col-live-den { width: 7.5%; }
+    .col-3pd-ref, .col-live-ref { width: 8.5%; } .col-3pd-exp, .col-live-disp, .col-live-win { width: 7%; }
+    .col-3pd-disp, .col-3pd-win { width: 8%; }
+    th, td { border-right: 1px solid var(--gs-border); border-bottom: 1px solid var(--gs-border); padding: 12px 6px; text-align: center; font-size: 19px; color: #000; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     th:last-child, td:last-child { border-right: none; }
-    th { background: var(--gs-header-3pd-bg); color: var(--gs-header-text); font-weight: 800; font-size: 16px; text-transform: uppercase; white-space: normal; }
-    th.assignee-header { text-align: left; padding-left: 20px; font-size: 18px; }
+    th { background: var(--gs-header-3pd-bg); color: var(--gs-header-text); font-weight: 800; font-size: 14px; text-transform: uppercase; white-space: normal; }
+    th.live-header { background: var(--gs-header-live-bg); }
+    th.assignee-header { text-align: left; padding-left: 16px; font-size: 16px; }
+    .group-divider { border-left: 2px solid #94a3b8 !important; }
     tbody tr:nth-child(even) td { background: var(--gs-row-even); }
     tbody tr:nth-child(odd) td { background: var(--gs-row-odd); }
-    .text-left { text-align: left; font-weight: 700; padding-left: 20px; }
+    .text-left { text-align: left; font-weight: 700; padding-left: 16px; }
     .metric-num { font-weight: 500; }
     .total-disputed-cell, .winrate-cell { font-weight: 800; }
-    tfoot tr td { font-weight: 900; background: var(--gs-total-bg) !important; border-top: 2px solid #000; border-bottom: none; padding: 15px 10px; font-size: 22px; }
+    tfoot tr td { font-weight: 900; background: var(--gs-total-bg) !important; border-top: 2px solid #000; border-bottom: none; padding: 13px 6px; font-size: 20px; }
     .fade-switch { animation: fadeInRow 0.35s ease-in-out; }
     @keyframes fadeInRow { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
     .empty-state { padding: 80px 20px; text-align: center; color: var(--text-muted); font-size: 20px; font-weight: 600; background: #18181b; }
@@ -73,6 +75,12 @@
 const GH_REPO = "ywbisa/ywbisa.github.io";
 const GH_BRANCH = "main";
 const GH_PATH = "live-report.json";
+
+const EXCLUDED_ASSIGNEES = new Set([
+  "justine parilla",
+  "ivy algoso",
+  "elvie estellore"
+]);
 
 // Reads directly from GitHub Raw (bypasses the ~1 min GitHub Pages rebuild)
 const REPORT_URL = `https://raw.githubusercontent.com/${GH_REPO}/${GH_BRANCH}/${GH_PATH}`;
@@ -125,10 +133,17 @@ function renderReport(payload) {
         r3: +r[3] || 0,
         e3: +r[4] || 0,
         disp3: +r[5] || 0,
-        win3: +r[6] || 0
+        win3: +r[6] || 0,
+        sl: +r[7] || 0,
+        dl: +r[8] || 0,
+        rl: +r[9] || 0,
+        displ: +r[10] || 0,
+        winl: +r[11] || 0
       }))
     : [];
-  renderTable(rows);
+
+  const filtered = rows.filter(r => !EXCLUDED_ASSIGNEES.has((r.name || "").toString().trim().toLowerCase()));
+  renderTable(filtered);
 }
 
 function renderTable(data) {
@@ -138,18 +153,18 @@ function renderTable(data) {
     document.getElementById("pageIndicator").textContent = "0 Agents";
     return;
   }
-  const tot = { s3: 0, d3: 0, r3: 0, e3: 0, disp3: 0 };
+  const tot = { s3: 0, d3: 0, r3: 0, e3: 0, disp3: 0, sl: 0, dl: 0, rl: 0, displ: 0 };
   data.forEach(r => {
-    tot.s3 += +r.s3 || 0;
-    tot.d3 += +r.d3 || 0;
-    tot.r3 += +r.r3 || 0;
-    tot.e3 += +r.e3 || 0;
+    tot.s3 += +r.s3 || 0; tot.d3 += +r.d3 || 0; tot.r3 += +r.r3 || 0; tot.e3 += +r.e3 || 0;
     tot.disp3 += (r.disp3 ?? ((+r.s3 || 0) + (+r.d3 || 0) + (+r.r3 || 0)));
+    tot.sl += +r.sl || 0; tot.dl += +r.dl || 0; tot.rl += +r.rl || 0;
+    tot.displ += (r.displ ?? ((+r.sl || 0) + (+r.dl || 0) + (+r.rl || 0)));
   });
   tot.overallWin3 = (tot.s3 + tot.d3) > 0 ? (tot.s3 / (tot.s3 + tot.d3) * 100).toFixed(2) : "0.00";
+  tot.overallWinl = (tot.sl + tot.dl) > 0 ? (tot.sl / (tot.sl + tot.dl) * 100).toFixed(2) : "0.00";
   cachedRows = data; cachedTotals = tot; currentPage = 0;
 
-  out.innerHTML = `<table id="summaryTable"><colgroup><col class="col-assignee"><col class="col-3pd-succ"><col class="col-3pd-den"><col class="col-3pd-ref"><col class="col-3pd-exp"><col class="col-3pd-disp"><col class="col-3pd-win"></colgroup><thead><tr><th class="assignee-header">Assignee</th><th>3PD Success</th><th>3PD Denied</th><th>3PD Already Refunded</th><th>3PD Expired</th><th>3PD Disputed</th><th>3PD Winrate</th></tr></thead><tbody id="pagedTbody"></tbody><tfoot><tr class="summary-row"><td class="text-left">Grand Total</td><td class="metric-num">${tot.s3}</td><td class="metric-num">${tot.d3}</td><td class="metric-num">${tot.r3}</td><td class="metric-num">${tot.e3}</td><td class="total-disputed-cell">${tot.disp3}</td><td class="winrate-cell">${tot.overallWin3}%</td></tr></tfoot></table>`;
+  out.innerHTML = `<table id="summaryTable"><colgroup><col class="col-assignee"><col class="col-3pd-succ"><col class="col-3pd-den"><col class="col-3pd-ref"><col class="col-3pd-exp"><col class="col-3pd-disp"><col class="col-3pd-win"><col class="col-live-succ"><col class="col-live-den"><col class="col-live-ref"><col class="col-live-disp"><col class="col-live-win"></colgroup><thead><tr><th class="assignee-header">Assignee</th><th>3PD Success</th><th>3PD Denied</th><th>3PD Already Refunded</th><th>3PD Expired</th><th>3PD Disputed</th><th>3PD Winrate</th><th class="live-header group-divider">LIVE Success</th><th class="live-header">Live Denied</th><th class="live-header">Live Already Refunded</th><th class="live-header">Live Disputed</th><th class="live-header">Live Winrate</th></tr></thead><tbody id="pagedTbody"></tbody><tfoot><tr class="summary-row"><td class="text-left">Grand Total</td><td class="metric-num">${tot.s3}</td><td class="metric-num">${tot.d3}</td><td class="metric-num">${tot.r3}</td><td class="metric-num">${tot.e3}</td><td class="total-disputed-cell">${tot.disp3}</td><td class="winrate-cell">${tot.overallWin3}%</td><td class="metric-num group-divider">${tot.sl}</td><td class="metric-num">${tot.dl}</td><td class="metric-num">${tot.rl}</td><td class="total-disputed-cell">${tot.displ}</td><td class="winrate-cell">${tot.overallWinl}%</td></tr></tfoot></table>`;
   renderCurrentPage();
   clearInterval(rotationTimer);
   if (cachedRows.length > ROWS_PER_PAGE) rotationTimer = setInterval(() => { currentPage = (currentPage + 1) % Math.ceil(cachedRows.length / ROWS_PER_PAGE); renderCurrentPage(); }, ROTATION_INTERVAL);
@@ -161,8 +176,8 @@ function renderCurrentPage() {
   const totalPages = Math.ceil(cachedRows.length / ROWS_PER_PAGE);
   document.getElementById("pageIndicator").textContent = `Page ${currentPage + 1} of ${totalPages} • ${cachedRows.length} Agents`;
   tbody.innerHTML = cachedRows.slice(currentPage * ROWS_PER_PAGE, (currentPage + 1) * ROWS_PER_PAGE).map(r => {
-    const disp3 = r.disp3 ?? ((+r.s3 || 0) + (+r.d3 || 0) + (+r.r3 || 0));
-    return `<tr class="fade-switch"><td class="text-left">${r.name || ""}</td><td class="metric-num">${+r.s3 || 0}</td><td class="metric-num">${+r.d3 || 0}</td><td class="metric-num">${+r.r3 || 0}</td><td class="metric-num">${+r.e3 || 0}</td><td class="total-disputed-cell">${disp3}</td><td class="winrate-cell">${(+r.win3 || 0).toFixed(2)}%</td></tr>`;
+    const disp3 = r.disp3 ?? ((+r.s3 || 0) + (+r.d3 || 0) + (+r.r3 || 0)), displ = r.displ ?? ((+r.sl || 0) + (+r.dl || 0) + (+r.rl || 0));
+    return `<tr class="fade-switch"><td class="text-left">${r.name || ""}</td><td class="metric-num">${+r.s3 || 0}</td><td class="metric-num">${+r.d3 || 0}</td><td class="metric-num">${+r.r3 || 0}</td><td class="metric-num">${+r.e3 || 0}</td><td class="total-disputed-cell">${disp3}</td><td class="winrate-cell">${(+r.win3 || 0).toFixed(2)}%</td><td class="metric-num group-divider">${+r.sl || 0}</td><td class="metric-num">${+r.dl || 0}</td><td class="metric-num">${+r.rl || 0}</td><td class="total-disputed-cell">${displ}</td><td class="winrate-cell">${(+r.winl || 0).toFixed(2)}%</td></tr>`;
   }).join("");
 }
 
