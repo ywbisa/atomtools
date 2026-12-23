@@ -20,8 +20,8 @@
     .brand-header, .card { width: 100%; max-width: 1440px; }
     .brand-header { margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; padding-bottom: 8px; border-bottom: 1px solid var(--border-color); }
     .brand-title { font-weight: 800; font-size: 16px; letter-spacing: 1.5px; color: var(--brand-beige); text-transform: uppercase; }
-    .status-badge { font-size: 10px; color: #3b82f6; background: #141414; padding: 3px 8px; border-radius: 12px; border: 1px solid var(--border-color); display: flex; align-items: center; gap: 5px; font-weight: 600; }
-    .status-dot { width: 5px; height: 5px; background: #3b82f6; border-radius: 50%; }
+    .status-badge { font-size: 10px; color: #22c55e; background: #141414; padding: 3px 8px; border-radius: 12px; border: 1px solid var(--border-color); display: flex; align-items: center; gap: 5px; font-weight: 600; }
+    .status-dot { width: 5px; height: 5px; background: #22c55e; border-radius: 50%; }
     .card { background: var(--card-bg); padding: 12px; border-radius: 6px; border: 1px solid var(--border-color); margin-bottom: 12px; }
     .card-title { margin: 0 0 10px; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
     .card-title::before { content: ''; width: 5px; height: 5px; background: var(--brand-beige); border-radius: 1px; }
@@ -32,11 +32,9 @@
     .drop-zone-text { font-size: 10px; color: var(--text-muted); }
     .drop-zone-text span { color: var(--brand-beige); font-weight: 600; }
     input[type="file"] { display: none; }
-    input[type="number"], input[type="text"], input[type="password"] { padding: 4px 8px; border: 1px solid var(--border-color); border-radius: 4px; font-size: 11px; background: #080808; color: var(--text-main); height: 32px; outline: none; }
-    input[type="number"] { width: 64px; }
+    input[type="number"] { padding: 4px 8px; border: 1px solid var(--border-color); border-radius: 4px; font-size: 11px; background: #080808; color: var(--text-main); width: 64px; height: 32px; outline: none; }
     button { background: var(--brand-beige); color: #080808; border: none; padding: 0 14px; border-radius: 4px; cursor: pointer; font-weight: 700; font-size: 11px; height: 32px; }
     button:hover { opacity: 0.9; }
-    .btn-save { background: #334155; color: #fff; }
     .btn-copy { background: #0284c7; color: #fff; margin-left: auto; }
     #status { margin-bottom: 8px; font-weight: 600; font-size: 11px; line-height: 1.4; }
     .table-container { width: 100%; overflow-x: auto; background: #fff; }
@@ -54,31 +52,7 @@
 <body>
   <div class="brand-header">
     <div class="brand-title">ATOMS Daily Tracker — Admin Console</div>
-    <div class="status-badge"><span class="status-dot"></span><span>GitHub Direct Sync</span></div>
-  </div>
-
-  <!-- ONE-TIME GITHUB CONNECTION SETTINGS -->
-  <div class="card">
-    <div class="card-title">One-Time GitHub Settings (Saved in This Browser Only)</div>
-    <div class="controls" style="margin-bottom: 0;">
-      <div class="control-group">
-        <label><b>Owner/Repo:</b></label>
-        <input type="text" id="ghRepo" placeholder="ywbisa/ywbisa.github.io" style="width: 210px;">
-      </div>
-      <div class="control-group">
-        <label><b>Branch:</b></label>
-        <input type="text" id="ghBranch" value="main" style="width: 90px;">
-      </div>
-      <div class="control-group">
-        <label><b>File Path:</b></label>
-        <input type="text" id="ghPath" value="live-report.json" style="width: 150px;">
-      </div>
-      <div class="control-group" style="flex: 1; min-width: 220px;">
-        <label><b>GitHub Fine-Grained Token (Contents: Read & Write):</b></label>
-        <input type="password" id="ghToken" placeholder="github_pat_..." style="width: 100%;">
-      </div>
-      <button type="button" class="btn-save" onclick="saveGitHubConfig()">Save Settings</button>
-    </div>
+    <div class="status-badge"><span class="status-dot"></span><span>Netlify Instant Sync</span></div>
   </div>
 
   <div class="card">
@@ -106,80 +80,17 @@
   <div class="brand-footer">ATOMS Operations © 2026</div>
 
 <script>
-const CFG_KEY = "atom_gh_sync_cfg";
+const REPORT_API = "/.netlify/functions/report";
 
-function loadGitHubConfig() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
-    if (saved.repo) document.getElementById("ghRepo").value = saved.repo;
-    if (saved.branch) document.getElementById("ghBranch").value = saved.branch;
-    if (saved.path) document.getElementById("ghPath").value = saved.path;
-    if (saved.token) document.getElementById("ghToken").value = saved.token;
-  } catch (_) {}
-}
-
-function saveGitHubConfig() {
-  const cfg = {
-    repo: document.getElementById("ghRepo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\/+\$/, ""),
-    branch: document.getElementById("ghBranch").value.trim() || "main",
-    path: document.getElementById("ghPath").value.trim().replace(/^\/+/, "") || "live-report.json",
-    token: document.getElementById("ghToken").value.trim()
-  };
-  localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
-  const statusDiv = document.getElementById("status");
-  statusDiv.style.color = "#22c55e";
-  statusDiv.textContent = "GitHub settings saved in this browser.";
-}
-
-function utf8ToBase64(str) {
-  return btoa(unescape(encodeURIComponent(str)));
-}
-
-async function pushToGitHub(payload) {
-  const repo = document.getElementById("ghRepo").value.trim().replace(/^https?:\/\/github\.com\//, "").replace(/\/+\$/, "");
-  const branch = document.getElementById("ghBranch").value.trim() || "main";
-  const path = document.getElementById("ghPath").value.trim().replace(/^\/+/, "") || "live-report.json";
-  const token = document.getElementById("ghToken").value.trim();
-
-  if (!repo || !token) {
-    throw new Error("Enter your Owner/Repo and GitHub Token in the settings box above first.");
-  }
-
-  localStorage.setItem(CFG_KEY, JSON.stringify({ repo, branch, path, token }));
-
-  const apiUrl = `https://api.github.com/repos/${repo}/contents/${path}`;
-  const headers = {
-    "Authorization": `Bearer ${token}`,
-    "Accept": "application/vnd.github+json",
-    "Content-Type": "application/json"
-  };
-
-  let sha = null;
-  const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}&_t=${Date.now()}`, { headers });
-  if (getRes.ok) {
-    const existing = await getRes.json();
-    sha = existing.sha || null;
-  } else if (getRes.status !== 404) {
-    const errText = await getRes.text();
-    throw new Error(`GitHub read failed (${getRes.status}): ${errText}`);
-  }
-
-  const body = {
-    message: `Update ${path} (${payload.updatedAt || "live"})`,
-    content: utf8ToBase64(JSON.stringify(payload, null, 2)),
-    branch
-  };
-  if (sha) body.sha = sha;
-
-  const putRes = await fetch(apiUrl, {
-    method: "PUT",
-    headers,
-    body: JSON.stringify(body)
+async function publishReport(payload) {
+  const res = await fetch(REPORT_API, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
   });
-
-  if (!putRes.ok) {
-    const errText = await putRes.text();
-    throw new Error(`GitHub update failed (${putRes.status}): ${errText}`);
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`HTTP ${res.status}: ${errText}`);
   }
   return true;
 }
@@ -316,13 +227,13 @@ function processCSV() {
       localStorage.setItem("atom_tracker_live_data", JSON.stringify(payload));
       try { new BroadcastChannel("atom_tracker_live_channel").postMessage(payload); } catch (_) {}
       statusDiv.style.color = "var(--brand-beige)";
-      statusDiv.textContent = `Publishing ${summary.length} agents to GitHub...`;
-      await pushToGitHub(payload);
+      statusDiv.textContent = `Publishing ${summary.length} agents...`;
+      await publishReport(payload);
       statusDiv.style.color = "#22c55e";
-      statusDiv.textContent = `Published Day ${targetDay} (${summary.length} agents) to GitHub. TV will update in a few seconds.`;
+      statusDiv.textContent = `Published Day ${targetDay} (${summary.length} agents). TV updates in ~2 seconds.`;
     } catch (err) {
       statusDiv.style.color = "#ef4444";
-      statusDiv.textContent = `Local preview updated, GitHub publish failed: ${err.message}`;
+      statusDiv.textContent = `Local preview updated, broadcast failed: ${err.message}`;
     }
   };
   reader.readAsText(fileInput.files[0]);
@@ -362,8 +273,6 @@ async function copyTableToClipboard() {
     btn.textContent = "Copy Image";
   }
 }
-
-loadGitHubConfig();
 </script>
 </body>
 </html>
