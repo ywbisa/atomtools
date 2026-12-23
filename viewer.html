@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ACX TV 3PD Performance Viewer</title>
+  <title>ATOM Daily Tracker - TV Wallboard</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23121212'/><text x='50%' y='68%' font-family='sans-serif' font-weight='900' font-size='52' fill='%23D1C2A5'>DT</text></svg>">
   <style>
     :root {
@@ -53,23 +53,29 @@
 </head>
 <body>
   <div class="brand-header">
-    <div class="brand-left"><div class="brand-title">ACX TV 3PD Performance Viewer</div><div class="brand-subtitle">Operations Live Board</div></div>
+    <div class="brand-left"><div class="brand-title">ATOMS Daily Tracker</div><div class="brand-subtitle">Operations Live Board</div></div>
     <div class="header-right">
-      <div class="page-indicator-badge" id="pageIndicator">Live Sync</div>
-      <div class="status-badge"><span class="status-dot"></span><span>Instant Sync Active</span></div>
+      <div class="page-indicator-badge" id="pageIndicator">GitHub Live</div>
+      <div class="status-badge"><span class="status-dot"></span><span>GitHub Live Active</span></div>
     </div>
   </div>
   <div class="card">
     <div class="card-top-bar">
       <div class="card-title" id="reportTitle">Daily Ticket Summary</div>
-      <div class="report-meta" id="reportMeta">Waiting for Admin broadcast...</div>
+      <div class="report-meta" id="reportMeta">Waiting for live-report.json...</div>
     </div>
     <div class="table-container" id="output"><div class="empty-state">Waiting for report upload from Admin...</div></div>
   </div>
   <div class="brand-footer">ATOMS Operations • Real-Time Operations Display © 2026</div>
 
 <script>
-const REPORT_API = "/.netlify/functions/report";
+// Replace with your exact GitHub Owner/Repo, Branch, and File Path
+const GH_REPO = "ywbisa/ywbisa.github.io";
+const GH_BRANCH = "main";
+const GH_PATH = "live-report.json";
+
+// Reads directly from GitHub Raw (bypasses the ~1 min GitHub Pages rebuild)
+const REPORT_URL = `https://raw.githubusercontent.com/${GH_REPO}/${GH_BRANCH}/${GH_PATH}`;
 const ROWS_PER_PAGE = 13, ROTATION_INTERVAL = 4000;
 let lastChecksum = "", currentPage = 0, cachedRows = [], cachedTotals = null, rotationTimer = null, isPolling = false;
 
@@ -80,13 +86,21 @@ function checkLocalCache() {
   } catch (_) {}
 }
 
-function pollReport() {
+function pollRepoReport() {
   if (isPolling) return;
   isPolling = true;
-  fetch(`${REPORT_API}?_t=${Date.now()}`, { cache: "no-store" })
-    .then(r => r.ok ? r.json() : null)
+  fetch(`${REPORT_URL}?_t=${Date.now()}`, { cache: "no-store" })
+    .then(r => {
+      if (r.status === 404) {
+        if (!document.getElementById("summaryTable")) {
+          document.getElementById("reportMeta").textContent = "Waiting for first broadcast from Admin...";
+        }
+        return null;
+      }
+      return r.ok ? r.json() : null;
+    })
     .then(payload => {
-      if (!payload || !payload.r) return;
+      if (!payload || payload.ping) return;
       renderReport(payload);
     })
     .catch(() => {})
@@ -154,8 +168,8 @@ function renderCurrentPage() {
 
 checkLocalCache();
 setInterval(checkLocalCache, 1000);
-pollReport();
-setInterval(pollReport, 2000);
+pollRepoReport();
+setInterval(pollRepoReport, 3000);
 window.addEventListener("storage", e => { if (e.key === "atom_tracker_live_data" && e.newValue) try { renderReport(JSON.parse(e.newValue)); } catch (_) {} });
 try { new BroadcastChannel("atom_tracker_live_channel").onmessage = e => { if (e.data) renderReport(e.data); }; } catch (_) {}
 </script>
