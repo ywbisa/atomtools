@@ -71,7 +71,7 @@
   <div class="brand-footer">ATOMS Operations • Real-Time Operations Display © 2026</div>
 
 <script>
-// Replace with your exact GitHub Owner/Repo, Branch, and File Path
+// Exact GitHub Owner/Repo, Branch, and File Path
 const GH_REPO = "ywbisa/atomtools";
 const GH_BRANCH = "main";
 const GH_PATH = "live-report.json";
@@ -82,8 +82,8 @@ const EXCLUDED_ASSIGNEES = new Set([
   "elvie estellore"
 ]);
 
-// Reads directly from GitHub Raw (bypasses the ~1 min GitHub Pages rebuild)
-const REPORT_URL = `https://raw.githubusercontent.com/${GH_REPO}/${GH_BRANCH}/${GH_PATH}`;
+// GitHub REST API bypasses the raw.githubusercontent.com CDN cache
+const REPORT_URL = `https://api.github.com/repos/${GH_REPO}/contents/${GH_PATH}?ref=${GH_BRANCH}`;
 const ROWS_PER_PAGE = 13, ROTATION_INTERVAL = 4000;
 let lastChecksum = "", currentPage = 0, cachedRows = [], cachedTotals = null, rotationTimer = null, isPolling = false;
 
@@ -97,7 +97,10 @@ function checkLocalCache() {
 function pollRepoReport() {
   if (isPolling) return;
   isPolling = true;
-  fetch(`${REPORT_URL}?_t=${Date.now()}`, { cache: "no-store" })
+  fetch(`${REPORT_URL}&_t=${Date.now()}`, {
+    cache: "no-store",
+    headers: { "Accept": "application/vnd.github+json" }
+  })
     .then(r => {
       if (r.status === 404) {
         if (!document.getElementById("summaryTable")) {
@@ -107,7 +110,10 @@ function pollRepoReport() {
       }
       return r.ok ? r.json() : null;
     })
-    .then(payload => {
+    .then(data => {
+      if (!data || !data.content) return;
+      const decoded = decodeURIComponent(escape(atob(data.content.replace(/\n/g, ""))));
+      const payload = JSON.parse(decoded);
       if (!payload || payload.ping) return;
       renderReport(payload);
     })
@@ -184,7 +190,8 @@ function renderCurrentPage() {
 checkLocalCache();
 setInterval(checkLocalCache, 1000);
 pollRepoReport();
-setInterval(pollRepoReport, 3000);
+// 60000 ms (1 min) stays within GitHub's 60 req/hr limit for unauthenticated public repos
+setInterval(pollRepoReport, 60000);
 window.addEventListener("storage", e => { if (e.key === "atom_tracker_live_data" && e.newValue) try { renderReport(JSON.parse(e.newValue)); } catch (_) {} });
 try { new BroadcastChannel("atom_tracker_live_channel").onmessage = e => { if (e.data) renderReport(e.data); }; } catch (_) {}
 </script>
