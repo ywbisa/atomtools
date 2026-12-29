@@ -96,12 +96,11 @@ function pollRepoReport() {
   if (isPolling) return;
   isPolling = true;
 
-  // Timestamp prevents the TV browser from caching the old GitHub API response
+  // Timestamp + cache: "no-store" bypasses caching without triggering CORS preflight errors
   fetch(`${REPORT_URL}&_t=${Date.now()}`, {
     cache: "no-store",
     headers: {
-      "Accept": "application/vnd.github+json",
-      "Cache-Control": "no-cache"
+      "Accept": "application/vnd.github+json"
     }
   })
     .then(r => {
