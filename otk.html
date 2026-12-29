@@ -765,8 +765,29 @@ const MASTER_SHIFT_ORDER = [
     "Eron Casuyac"
 ];
 
+// Temp Agents Grouping
+const TEMP_AGENTS = [
+    "Jhanelle Claire Dellomes",
+    "Jeverson Patambag",
+    "Christian Rey Pascual",
+    "Edrilyn Wayne Matinagnos",
+    "Angeline Samarista",
+    "Alunna Bompat",
+    "Marbie Selario",
+    "Vincent Montellano",
+    "Bernadeth Bajenting",
+    "Wendylyn Balinon",
+    "Kurt John Verallo",
+    "Millena Rayjen Castillo",
+    "Kier Xyrille Clores",
+    "Angela Saron",
+    "Elgen Robert Maganyan",
+    "Marnie Antolo"
+];
+
 const ROSTER = [
     ...MASTER_SHIFT_ORDER,
+    ...TEMP_AGENTS,
     "Justine Parilla",
     "Ivy Algoso",
     "Elvie Estellore"
@@ -1256,6 +1277,14 @@ function setViewMode(mode) {
 function getSortedPrimaryAgents(data, filterType) {
     let primaryData = data.filter(r => !SECONDARY_AGENTS.includes(r.agent) && !excludedCSR1Agents.has(r.agent));
 
+    if (filterType === 'tempagents') {
+        primaryData = primaryData.filter(r => TEMP_AGENTS.includes(r.agent));
+        return primaryData.sort((a, b) => TEMP_AGENTS.indexOf(a.agent) - TEMP_AGENTS.indexOf(b.agent));
+    }
+
+    // Exclude TEMP_AGENTS from all standard CSR 1 / Live filters
+    primaryData = primaryData.filter(r => !TEMP_AGENTS.includes(r.agent));
+
     if (filterType === 'liveagents') {
         primaryData = primaryData.filter(r => LIVE_AGENTS.includes(r.agent));
     } else if (filterType === 'otheragents') {
@@ -1645,6 +1674,7 @@ function renderViews(data) {
         '<button class="btn-filter ' + (currentScheduleFilter === 'otheragents' ? 'active' : '') + '" onclick="setScheduleFilter(\'otheragents\')">Other Agents</button>' +
         '<button class="btn-filter ' + (currentScheduleFilter === 'frisat' ? 'active' : '') + '" onclick="setScheduleFilter(\'frisat\')">Fri - Sat Agents</button>' +
         '<button class="btn-filter ' + (currentScheduleFilter === 'sunmon' ? 'active' : '') + '" onclick="setScheduleFilter(\'sunmon\')">Sun - Mon Agents</button>' +
+        '<button class="btn-filter ' + (currentScheduleFilter === 'tempagents' ? 'active' : '') + '" onclick="setScheduleFilter(\'tempagents\')">Temp Agents</button>' +
         
         '<div class="view-switcher-group">' +
             '<button class="btn-view ' + (currentViewMode === 'list' ? 'active' : '') + '" onclick="setViewMode(\'list\')">☰ List View</button>' +
@@ -1679,6 +1709,7 @@ function renderViews(data) {
     if (currentScheduleFilter === 'otheragents') groupTitle = "CSR 1 Agents (Other Agents)";
     if (currentScheduleFilter === 'frisat') groupTitle = "CSR 1 Agents (Fri - Sat Schedule)";
     if (currentScheduleFilter === 'sunmon') groupTitle = "CSR 1 Agents (Sun - Mon Schedule)";
+    if (currentScheduleFilter === 'tempagents') groupTitle = "Temp Agents";
 
     html += '<h2 class="table-title">' + groupTitle + '</h2>';
     html += currentViewMode === 'list' 
