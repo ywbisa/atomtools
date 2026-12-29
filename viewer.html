@@ -81,9 +81,12 @@ const EXCLUDED_ASSIGNEES = new Set([
   "elvie estellore"
 ]);
 
-const REPORT_URL = `https://api.github.com/repos/${GH_REPO}/contents/${GH_PATH}?ref=${GH_BRANCH}`;
+const API_URL = `https://api.github.com/repos/${GH_REPO}/contents/${GH_PATH}?ref=${GH_BRANCH}`;
+const RAW_URL = `https://raw.githubusercontent.com/${GH_REPO}/${GH_BRANCH}/${GH_PATH}`;
 const ROWS_PER_PAGE = 13, ROTATION_INTERVAL = 4000;
+
 let lastEtag = "", lastChecksum = "", currentPage = 0, cachedRows = [], cachedTotals = null, rotationTimer = null, isPolling = false;
+let apiPausedUntil = 0;
 
 function checkLocalCache() {
   try {
@@ -92,17 +95,49 @@ function checkLocalCache() {
   } catch (_) {}
 }
 
+function pollRawFallback() {
+  fetch(`${RAW_URL}?_t=${Date.now()}`, { cache: "no-store" })
+    .then(r => (r.ok ? r.json() : null))
+    .then(payload => {
+      if (payload && !payload.ping) renderReport(payload);
+    })
+    .catch(() => {});
+}
+
 function pollRepoReport() {
   if (isPolling) return;
   isPolling = true;
 
+  // If GitHub API rate limit was hit, silently use raw.githubusercontent.com until reset time
+  if (Date.now() < apiPausedUntil) {
+    pollRawFallback();
+    isPolling = false;
+    return;
+  }
+
   const headers = { "Accept": "application/vnd.github+json" };
   if (lastEtag) headers["If-None-Match"] = lastEtag;
 
-  fetch(REPORT_URL, { headers })
+  fetch(API_URL, { headers })
     .then(r => {
-      // 304 = no new data (does NOT count against GitHub's rate limit)
+      // 304 = no changes (does NOT count against primary rate limit)
       if (r.status === 304) return null;
+
+      // 403/429 = rate limited: pause API calls until reset header & fall back to RAW
+      if (r.status === 403 || r.status === 429) {
+        const resetSec = parseInt(r.headers.get("x-ratelimit-reset") || "0", 10);
+        const retrySec = parseInt(r.headers.get("retry-after") || "0", 10);
+        if (retrySec > 0) {
+          apiPausedUntil = Date.now() + retrySec * 1000;
+        } else if (resetSec > 0) {
+          apiPausedUntil = resetSec * 1000 + 2000;
+        } else {
+          apiPausedUntil = Date.now() + 60000;
+        }
+        pollRawFallback();
+        return null;
+      }
+
       if (r.status === 404) {
         if (!document.getElementById("summaryTable")) {
           document.getElementById("reportMeta").textContent = "Waiting for first broadcast from Admin...";
