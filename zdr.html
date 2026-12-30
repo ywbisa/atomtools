@@ -16,7 +16,7 @@
     body {
       font-family: 'Inter', sans-serif;
     }
-    /* Custom subtle scrollbars for wide 36-column preview */
+    /* Custom subtle scrollbars for wide 37-column preview */
     .table-scroll::-webkit-scrollbar {
       height: 10px;
       width: 10px;
@@ -47,7 +47,7 @@
         </div>
         <div>
           <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">ACX Report & Call Duration Combiner</h1>
-          <p class="text-xs sm:text-sm text-slate-500">Combines multiple ACX Report & Call Duration files (ALL LOBs included), deduplicates by Ticket ID, sorts A–Z by Solved Timestamp, and applies 36-column TL formatting</p>
+          <p class="text-xs sm:text-sm text-slate-500">Combines multiple ACX Report & Call Duration files (ALL LOBs included), deduplicates by Ticket ID, sorts A–Z by Solved Timestamp, and applies 37-column TL formatting</p>
         </div>
       </div>
 
@@ -171,8 +171,8 @@
     <section id="cphAuditSection" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
       <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-slate-50/60">
         <div>
-          <h3 class="text-sm font-semibold text-slate-900">Agent-Day CPH Summary &amp; Call Match Audit</h3>
-          <p class="text-xs text-slate-500">Formula: <code class="text-indigo-600">COUNTIFS(Assignee, Solved Date, Call Duration1 &lt;&gt; "") / Program Working Time (7.5)</code></p>
+          <h3 class="text-sm font-semibold text-slate-900">Agent-Day CPH Summary & Call Match Audit</h3>
+          <p class="text-xs text-slate-500">Formula: <code class="text-indigo-600">COUNTIFS(Assignee, Solved Date, Call Duration1 <> "") / Program Working Time (7.5)</code></p>
         </div>
         <div id="unmatchedStep2Badge" class="hidden text-xs font-medium px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800"></div>
       </div>
@@ -198,7 +198,7 @@
       <!-- Toolbar -->
       <div class="p-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-slate-50/60">
         <div class="flex items-center gap-2 flex-wrap">
-          <h3 class="text-sm font-semibold text-slate-900">Combined 36-Column Preview</h3>
+          <h3 class="text-sm font-semibold text-slate-900">Combined 37-Column Preview</h3>
           <span id="filteredBadge" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">0 rows</span>
         </div>
 
@@ -259,7 +259,7 @@
       <div class="max-w-2xl mx-auto grid grid-cols-1 sm:grid-cols-3 gap-3 text-left pt-2">
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
           <p class="text-xs font-semibold text-slate-800">1. Exact Ticket Match</p>
-          <p class="text-[11px] text-slate-500 mt-0.5">Deduplicates by Ticket ID and maps Call Duration 1 (decimal min) &amp; Call Duration 2 (<code class="text-indigo-600">mm:ss</code>).</p>
+          <p class="text-[11px] text-slate-500 mt-0.5">Deduplicates by Ticket ID and maps Call Duration 1 (decimal min) & Call Duration 2 (<code class="text-indigo-600">mm:ss</code>).</p>
         </div>
         <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
           <p class="text-xs font-semibold text-slate-800">2. Agent Overrides</p>
@@ -276,8 +276,9 @@
 
   <script>
     /**
-     * Exact 36-column output header order requested by the user.
+     * Exact 37-column output header order (A:AK)
      * Note: "Queried At " preserves the trailing space specified in the header list.
+     * Column AK (index 36): "Total Time Spent"
      */
     const OUTPUT_HEADERS = [
       "ID",
@@ -315,7 +316,8 @@
       "Dispute Type",
       "%Phone",
       "CPH",
-      "Calls"
+      "Calls",
+      "Total Time Spent"
     ];
 
     // Agents whose non-attendance operational columns must be set to "-"
@@ -353,9 +355,6 @@
     const prevPageBtn = document.getElementById("prevPageBtn");
     const nextPageBtn = document.getElementById("nextPageBtn");
 
-    /**
-     * Helper: Display non-intrusive status banner instead of alert()
-     */
     function showBanner(type, title, message) {
       const banner = document.getElementById("statusBanner");
       const statusTitle = document.getElementById("statusTitle");
@@ -383,9 +382,6 @@
       document.getElementById("statusBanner").classList.add("hidden");
     }
 
-    /**
-     * Normalize header names for resilient matching across Zendesk Explore exports
-     */
     function normKey(str) {
       return String(str || "")
         .toLowerCase()
@@ -394,9 +390,6 @@
         .replace(/[^a-z0-9]/g, "");
     }
 
-    /**
-     * Retrieve a value from a row object using an array of candidate column aliases
-     */
     function getField(row, normalizedRow, aliases) {
       for (const alias of aliases) {
         if (row[alias] !== undefined && row[alias] !== null && String(row[alias]).trim() !== "") {
@@ -410,9 +403,6 @@
       return "";
     }
 
-    /**
-     * Clean Ticket IDs so numbers, strings, and ".0" floats match reliably
-     */
     function cleanTicketId(val) {
       if (val === undefined || val === null) return "";
       let s = String(val).trim();
@@ -420,9 +410,6 @@
       return s;
     }
 
-    /**
-     * Parse numeric values safely (handles "$12.34", "543 sec", commas, etc.)
-     */
     function parseCleanNumber(val) {
       if (val === undefined || val === null || val === "") return "";
       if (typeof val === "number") return isNaN(val) ? "" : val;
@@ -434,9 +421,6 @@
 
     const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-    /**
-     * Format a date string ("YYYY-MM-DD" or timestamp) or Excel serial into "1-Nov" style (D-MMM)
-     */
     function formatSolvedDateShort(val) {
       if (val === undefined || val === null || val === "") return "";
       if (typeof val === "number" && val > 20000 && val < 90000) {
@@ -447,7 +431,6 @@
         return `${day}-${mon}`;
       }
       const str = String(val).trim();
-      // Match YYYY-MM-DD (with optional time)
       const isoMatch = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
       if (isoMatch) {
         const monthIdx = parseInt(isoMatch[2], 10) - 1;
@@ -456,7 +439,6 @@
           return `${day}-${SHORT_MONTHS[monthIdx]}`;
         }
       }
-      // Match MM/DD/YYYY
       const slashMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
       if (slashMatch) {
         const monthIdx = parseInt(slashMatch[1], 10) - 1;
@@ -472,9 +454,6 @@
       return str;
     }
 
-    /**
-     * Convert a date string ("YYYY-MM-DD") to an Excel serial date number so Excel stores a real date formatted as d-mmm ("1-Nov")
-     */
     function toExcelSerialDate(isoYmd) {
       if (!isoYmd) return null;
       const m = String(isoYmd).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
@@ -483,9 +462,6 @@
       return Math.round(utcMs / 86400000) + 25569;
     }
 
-    /**
-     * Format decimal minutes as mm:ss for the browser preview table
-     */
     function formatMinutesToMMSS(decimalMinutes) {
       if (decimalMinutes === "" || decimalMinutes === null || isNaN(decimalMinutes)) return "";
       const totalSeconds = Math.round(Number(decimalMinutes) * 60);
@@ -494,13 +470,9 @@
       return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
     }
 
-    /**
-     * Format Excel serial dates or strings cleanly into "YYYY-MM-DD HH:MM:SS" or "YYYY-MM-DD"
-     */
     function formatDateTimeValue(val, dateOnly = false) {
       if (val === undefined || val === null || val === "") return "";
       if (typeof val === "number" && val > 20000 && val < 90000) {
-        // Convert Excel serial date to UTC Date
         const utcDays = Math.floor(val - 25569);
         const utcValue = utcDays * 86400;
         const dateInfo = new Date(utcValue * 1000);
@@ -528,16 +500,12 @@
       return str;
     }
 
-    /**
-     * Parse an uploaded workbook and find the sheet containing the main data table
-     */
     function parseWorkbookRows(arrayBuffer) {
       const workbook = XLSX.read(arrayBuffer, { type: "array" });
       let bestRows = [];
 
       for (const sheetName of workbook.SheetNames) {
         const sheet = workbook.Sheets[sheetName];
-        // Convert to array of arrays first to locate the true header row (in case Zendesk Explore adds title rows)
         const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
         let headerRowIndex = 0;
 
@@ -561,9 +529,6 @@
       return bestRows;
     }
 
-    /**
-     * Render uploaded file list with row counts and remove button
-     */
     function renderFileLists() {
       const list1 = document.getElementById("fileList1");
       const meta1 = document.getElementById("fileMeta1");
@@ -579,7 +544,7 @@
             <span class="font-medium text-emerald-700 truncate">${f.name}</span>
             <div class="flex items-center gap-2 shrink-0">
               <span class="text-slate-600 bg-white px-2 py-0.5 rounded border border-slate-200">${f.rows.length.toLocaleString()} rows</span>
-              <button type="button" onclick="removeAcxFile(${idx})" class="text-rose-600 hover:text-rose-800 font-bold px-1" title="Remove file">&times;</button>
+              <button type="button" onclick="removeAcxFile(${idx})" class="text-rose-600 hover:text-rose-800 font-bold px-1" title="Remove file">×</button>
             </div>
           `;
           list1.appendChild(div);
@@ -604,7 +569,7 @@
             <span class="font-medium text-emerald-700 truncate">${f.name}</span>
             <div class="flex items-center gap-2 shrink-0">
               <span class="text-slate-600 bg-white px-2 py-0.5 rounded border border-slate-200">${f.entries.length.toLocaleString()} rows</span>
-              <button type="button" onclick="removeCallFile(${idx})" class="text-rose-600 hover:text-rose-800 font-bold px-1" title="Remove file">&times;</button>
+              <button type="button" onclick="removeCallFile(${idx})" class="text-rose-600 hover:text-rose-800 font-bold px-1" title="Remove file">×</button>
             </div>
           `;
           list2.appendChild(div);
@@ -626,20 +591,13 @@
       rebuildAcxAndCallState();
     }
 
-    /**
-     * Rebuild combined ACX rows and deduplicated Call Duration map from all uploaded files.
-     * Prevents duplicate Ticket IDs from double-counting call durations when overlapping files are added.
-     */
     function rebuildAcxAndCallState() {
-      // Combine all ACX Report rows (deduplication by Ticket ID happens in tryMergeAndRender)
       const allAcxRows = [];
       for (const f of state.acxFiles) {
         for (const r of f.rows) allAcxRows.push(r);
       }
       state.acxRows = allAcxRows.length > 0 ? allAcxRows : null;
 
-      // Build deduplicated Call Duration map across all uploaded Step 2 files
-      // Deduplicates by (Ticket ID + duration_sec + solvedDateISO) so overlapping exports never double-sum
       const callMap = new Map();
       const seenCallSignatures = new Set();
       let validEntries = 0;
@@ -697,9 +655,6 @@
       }
     }
 
-    /**
-     * Handle one or more Step 1: ACX Report Data (.xlsx) files
-     */
     async function handleAcxFiles(fileList) {
       if (!fileList || fileList.length === 0) return;
       try {
@@ -720,9 +675,6 @@
       }
     }
 
-    /**
-     * Handle one or more Step 2: Call Duration Data (.xlsx) files
-     */
     async function handleCallFiles(fileList) {
       if (!fileList || fileList.length === 0) return;
       try {
@@ -784,10 +736,6 @@
       }
     }
 
-    /**
-     * Merge ACX Report Data + Call Duration Data, deduplicate by ID, sort A-Z by Solved Timestamp,
-     * and compute preview values matching the exact 36-column specification.
-     */
     function tryMergeAndRender() {
       if (!state.acxRows) return;
 
@@ -805,9 +753,6 @@
         const ticketId = cleanTicketId(getField(row, nRow, ["ID", "Ticket ID"]));
         if (!ticketId || ticketId.toLowerCase() === "total") continue;
 
-        // All LOBs included (3PD, 3PD/1PD, Live Remake, etc.)
-
-        // Ensure strictly 1 row per unique Ticket ID
         if (seenIds.has(ticketId)) {
           duplicatesRemoved++;
           continue;
@@ -841,14 +786,12 @@
           false
         );
 
-        // Match Call Duration by Ticket ID
         let callDuration1 = "";
         let callDuration2Display = "";
         if (hasCallFile && state.callMap.has(ticketId)) {
           const callEntry = state.callMap.get(ticketId);
           const totalSec = typeof callEntry === "object" ? callEntry.sec : callEntry;
           if (totalSec > 0) {
-            // Decimal minutes (e.g., 338 sec -> 5.633333333)
             callDuration1 = Number((totalSec / 60).toFixed(9));
             callDuration2Display = formatMinutesToMMSS(callDuration1);
           }
@@ -863,6 +806,16 @@
             : typeof rawTph === "number" && !isNaN(rawTph)
               ? Math.round(rawTph)
               : rawTph;
+
+        const totalTimeSpent = parseCleanNumber(
+          getField(row, nRow, [
+            "Total time spent (sec)",
+            "Total Time Spent (sec)",
+            "Total Time Spent",
+            "Total time spent",
+            "SUM(Total time spent (sec))"
+          ])
+        );
 
         const record = {
           "ID": isNaN(Number(ticketId)) ? ticketId : Number(ticketId),
@@ -899,8 +852,9 @@
           "Outage Hours": isExcludedAgent ? "-" : 0,
           "Dispute Type": String(getField(row, nRow, ["Dispute Type"]) || "").trim(),
           "%Phone": isExcludedAgent ? "-" : "100.00%",
-          "CPH": 0, // Computed after sorting & grouping by Assignee + Solved Date
+          "CPH": 0,
           "Calls": isExcludedAgent ? "-" : (callDuration1 !== "" ? 1 : 0),
+          "Total Time Spent": totalTimeSpent,
           _solvedDateISO: solvedDateISO,
           _isExcludedAgent: isExcludedAgent,
           _hasCall: callDuration1 !== ""
@@ -909,7 +863,6 @@
         merged.push(record);
       }
 
-      // Sort rows A-Z (ascending) by "Solved Timestamp"
       merged.sort((a, b) => {
         const tsA = String(a["Solved Timestamp"] || "");
         const tsB = String(b["Solved Timestamp"] || "");
@@ -921,16 +874,12 @@
         return tsA.localeCompare(tsB);
       });
 
-      // Normalize Assignee internal whitespace so COUNTIFS matches reliably
       for (const r of merged) {
         if (r["Assignee"]) {
           r["Assignee"] = r["Assignee"].replace(/\s+/g, " ").trim();
         }
       }
 
-      // Compute preview CPH values matching:
-      // COUNTIFS($P$2:$P$N, P2, $W$2:$W$N, W2, $T$2:$T$N, "<>") / AD2
-      // Applied across ALL rows for that Assignee + Solved Date (not just rows with Call Duration)
       const callCountsByAgentDay = new Map();
       const ticketCountsByAgentDay = new Map();
       const agentDayMeta = new Map();
@@ -953,8 +902,6 @@
         }
       }
 
-      // Helper to get the most complete call count for an (Assignee, Solved Date) pair:
-      // Uses Step 2's full Agent + Solved Date count when available (preventing 50k Step 1 truncation from lowering CPH)
       const getEffectiveCallsForAgentDay = (key) => {
         const step1Calls = callCountsByAgentDay.get(key) || 0;
         const step2Calls = (hasCallFile && state.hasCallAgentDayCols && state.callAgentDayCounts)
@@ -979,7 +926,6 @@
         }
       }
 
-      // Populate Agent-Day CPH Audit Table
       const cphAuditSection = document.getElementById("cphAuditSection");
       const cphAuditBody = document.getElementById("cphAuditBody");
       const unmatchedStep2Badge = document.getElementById("unmatchedStep2Badge");
@@ -1038,14 +984,12 @@
       state.combinedRows = merged;
       state.currentPage = 1;
 
-      // Update UI Sections
       document.getElementById("emptyState").classList.add("hidden");
       document.getElementById("statsSection").classList.remove("hidden");
       document.getElementById("previewSection").classList.remove("hidden");
       resetBtn.classList.remove("hidden");
       downloadBtn.disabled = false;
 
-      // Update Summary Stats
       const matchedCount = merged.filter(r => r._hasCall).length;
       const unmatchedCount = merged.length - matchedCount;
       const validIsoDates = merged.map(r => r._solvedDateISO).filter(Boolean).sort();
@@ -1081,9 +1025,6 @@
       applyFiltersAndRenderTable();
     }
 
-    /**
-     * Filter rows by search query and call status, then render paginated table
-     */
     function applyFiltersAndRenderTable() {
       const query = searchInput.value.trim().toLowerCase();
       const callMode = callFilter.value;
@@ -1110,14 +1051,10 @@
       renderTable();
     }
 
-    /**
-     * Render the 36-column preview table for the current page
-     */
     function renderTable() {
       const thead = document.getElementById("tableHead");
       const tbody = document.getElementById("tableBody");
 
-      // Render 35 headers once
       if (!thead.innerHTML) {
         const tr = document.createElement("tr");
         OUTPUT_HEADERS.forEach((h, idx) => {
@@ -1198,34 +1135,31 @@
     }
 
     /**
-     * Build and download the final .xlsx workbook with all 36 headers (A:AJ) matching the Team Leader layout:
-     * - Column C (3): Expired Reason
+     * Build and download the final .xlsx workbook with all 37 headers (A:AK):
      * - Column T (20): Call Duration1 (decimal minutes)
      * - Column U (21): Call Duration2 -> =IF(T2="","",T2/1440) formatted as mm:ss
      * - Column AH (34): %Phone -> 1 (formatted as 0.00% -> 100.00%) or "-"
      * - Column AI (35): CPH -> =IF(OR(P2="Justine Parilla",P2="Ivy Algoso",P2="Elvie Estellore"),"-",COUNTIFS($P$2:$P$N,P2,$W$2:$W$N,W2,$T$2:$T$N,"<>")/AD2)
      * - Column AJ (36): Calls -> =IF(OR(P2="Justine Parilla",P2="Ivy Algoso",P2="Elvie Estellore"),"-",IF(T2="",0,1))
+     * - Column AK (37): Total Time Spent (from "Total time spent (sec)" in ACX Report)
      */
     function exportCombinedExcel() {
       if (!state.combinedRows || state.combinedRows.length === 0) return;
 
       try {
-        // Export ALL LOBs (no LOB filtering)
         const rowsToExport = state.combinedRows;
-
         const totalDataRows = rowsToExport.length;
-        const lastExcelRow = totalDataRows + 1; // Row 1 is header
+        const lastExcelRow = totalDataRows + 1;
 
-        // Build worksheet starting with header row
         const aoa = [OUTPUT_HEADERS];
 
         for (const r of rowsToExport) {
           const rowArr = OUTPUT_HEADERS.map(h => {
             if (h === "%Phone") {
-              return r._isExcludedAgent ? "-" : 1; // 1 formatted as 0.00% displays 100.00%
+              return r._isExcludedAgent ? "-" : 1;
             }
             if (h === "Call Duration2" || h === "CPH" || h === "Calls") {
-              return ""; // Will be populated as live Excel formula cells below
+              return "";
             }
             if (h === "TPH" && typeof r[h] === "number" && !isNaN(r[h])) {
               return Math.round(r[h]);
@@ -1237,10 +1171,6 @@
 
         const ws = XLSX.utils.aoa_to_sheet(aoa);
 
-        // Style Row 1 headers to match screenshot:
-        // - Soft grey fill (#D9D9D9), bold black text, centered & wrapped
-        // - Bright yellow fill (#FFFF00) on "Call Duration1" and "Call Duration2"
-        // - White fill (#FFFFFF) on "OFO Display ID"
         const headerBorder = {
           top: { style: "thin", color: { rgb: "808080" } },
           bottom: { style: "medium", color: { rgb: "404040" } },
@@ -1252,11 +1182,11 @@
           const headerCellRef = XLSX.utils.encode_cell({ r: 0, c: colIdx });
           if (!ws[headerCellRef]) return;
 
-          let fillRgb = "D9D9D9"; // Standard light grey header fill from screenshot
+          let fillRgb = "D9D9D9";
           if (headerName === "Call Duration1" || headerName === "Call Duration2") {
-            fillRgb = "FFFF00"; // Yellow highlight on Call Duration1 & Call Duration2
+            fillRgb = "FFFF00";
           } else if (headerName === "OFO Display ID") {
-            fillRgb = "FFFFFF"; // White background on OFO Display ID
+            fillRgb = "FFFFFF";
           }
 
           ws[headerCellRef].s = {
@@ -1267,19 +1197,16 @@
           };
         });
 
-        // Set taller Row 1 height so wrapped multi-line headers fit cleanly like the screenshot
         ws["!rows"] = [{ hpt: 38 }];
 
-        // Enable Excel AutoFilter dropdown arrows across Row 1 (A1:AI{lastExcelRow})
-        const lastColLetter = XLSX.utils.encode_col(OUTPUT_HEADERS.length - 1);
+        const lastColLetter = XLSX.utils.encode_col(OUTPUT_HEADERS.length - 1); // AK
         ws["!autofilter"] = { ref: `A1:${lastColLetter}${lastExcelRow}` };
 
-        // Inject live Excel formulas and number formats row-by-row (matching Team Leader 36-column A:AJ layout)
         for (let i = 0; i < totalDataRows; i++) {
-          const excelRow = i + 2; // 1-based Excel row index (row 2 is first data row)
+          const excelRow = i + 2;
           const r = rowsToExport[i];
 
-          // M (col index 12): TPH -> whole integer with no decimals
+          // M (col index 12): TPH
           const cellM = XLSX.utils.encode_cell({ r: excelRow - 1, c: 12 });
           if (ws[cellM] && typeof ws[cellM].v === "number") {
             ws[cellM].v = Math.round(ws[cellM].v);
@@ -1292,7 +1219,7 @@
             ws[cellT].z = "0.000000";
           }
 
-          // U (col index 20): Call Duration2 -> =IF(T2="","",T2/1440) formatted as mm:ss
+          // U (col index 20): Call Duration2
           const cellU = XLSX.utils.encode_cell({ r: excelRow - 1, c: 20 });
           ws[cellU] = {
             t: "n",
@@ -1300,32 +1227,28 @@
             z: "mm:ss"
           };
 
-          // W (col index 22): Solved Date -> formatted as "1-Nov" (d-mmm)
+          // W (col index 22): Solved Date
           const cellW = XLSX.utils.encode_cell({ r: excelRow - 1, c: 22 });
           const serialDate = toExcelSerialDate(r._solvedDateISO);
           if (serialDate !== null) {
-            ws[cellW] = {
-              t: "n",
-              v: serialDate,
-              z: "d-mmm"
-            };
+            ws[cellW] = { t: "n", v: serialDate, z: "d-mmm" };
           } else if (ws[cellW]) {
             ws[cellW].z = "d-mmm";
           }
 
-          // Q (col index 16) & AA (col index 26): Currency formatting (Dispute Amount & Revenue)
+          // Q (col index 16) & AA (col index 26): Currency
           const cellQ = XLSX.utils.encode_cell({ r: excelRow - 1, c: 16 });
           if (ws[cellQ] && typeof ws[cellQ].v === "number") ws[cellQ].z = "$#,##0.00";
           const cellAA = XLSX.utils.encode_cell({ r: excelRow - 1, c: 26 });
           if (ws[cellAA] && typeof ws[cellAA].v === "number") ws[cellAA].z = "$#,##0.00";
 
-          // AH (col index 33): %Phone -> 100.00% or "-"
+          // AH (col index 33): %Phone
           const cellAH = XLSX.utils.encode_cell({ r: excelRow - 1, c: 33 });
           if (!r._isExcludedAgent && ws[cellAH]) {
             ws[cellAH].z = "0.00%";
           }
 
-          // AI (col index 34): CPH formula -> Assignee (P), Solved Date (W), Call Duration1 (T), Program Working Time (AD)
+          // AI (col index 34): CPH
           const cellAI = XLSX.utils.encode_cell({ r: excelRow - 1, c: 34 });
           const agentKey = `${String(r["Assignee"] || "").toLowerCase()}||${String(r["Solved Date"] || "")}`;
           const step1Count = (state.callCountsByAgentDay && state.callCountsByAgentDay.get(agentKey)) || 0;
@@ -1334,12 +1257,8 @@
             : 0;
 
           if (r._isExcludedAgent) {
-            ws[cellAI] = {
-              t: "s",
-              v: "-"
-            };
+            ws[cellAI] = { t: "s", v: "-" };
           } else if (step2Count > step1Count) {
-            // Use Step 2's complete Agent+Date call count divided by Program Working Time (AD) so truncated Step 1 exports still yield exact CPH (e.g. 48/7.5 = 6.40)
             ws[cellAI] = {
               t: "n",
               f: `IF(OR(P${excelRow}="Justine Parilla",P${excelRow}="Ivy Algoso",P${excelRow}="Elvie Estellore"),"-",${step2Count}/AD${excelRow})`,
@@ -1353,16 +1272,21 @@
             };
           }
 
-          // AJ (col index 35): Calls formula -> Assignee (P), Call Duration1 (T)
+          // AJ (col index 35): Calls
           const cellAJ = XLSX.utils.encode_cell({ r: excelRow - 1, c: 35 });
           ws[cellAJ] = {
             t: "n",
             f: `IF(OR(P${excelRow}="Justine Parilla",P${excelRow}="Ivy Algoso",P${excelRow}="Elvie Estellore"),"-",IF(T${excelRow}="",0,1))`,
             z: "0"
           };
+
+          // AK (col index 36): Total Time Spent
+          const cellAK = XLSX.utils.encode_cell({ r: excelRow - 1, c: 36 });
+          if (ws[cellAK] && typeof ws[cellAK].v === "number") {
+            ws[cellAK].z = "0";
+          }
         }
 
-        // Set column widths tuned for wrapped multi-line headers (matching screenshot proportions)
         ws["!cols"] = OUTPUT_HEADERS.map(h => {
           if (h.length > 22) return { wch: 16 };
           if (h.length > 14) return { wch: 14 };
@@ -1386,9 +1310,6 @@
       }
     }
 
-    /**
-     * Reset all loaded files and UI state
-     */
     function resetAll() {
       state.acxFiles = [];
       state.acxRows = null;
@@ -1422,13 +1343,11 @@
       hideBanner();
     }
 
-    // Event Listeners
     fileInput1.addEventListener("change", e => handleAcxFiles(e.target.files));
     fileInput2.addEventListener("change", e => handleCallFiles(e.target.files));
     document.getElementById("addMoreAcxBtn").addEventListener("click", () => fileInput1.click());
     document.getElementById("addMoreCallBtn").addEventListener("click", () => fileInput2.click());
 
-    // Drag-and-drop visual highlights
     [dropzone1, dropzone2].forEach(dz => {
       dz.addEventListener("dragover", e => {
         e.preventDefault();
